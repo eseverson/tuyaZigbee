@@ -48,7 +48,13 @@ extern "C" {
  * an overstated prefix appends a garbage byte, so z2m's fingerprint match on
  * manufacturerName fails and the device shows up unsupported. */
 #define ZCL_BASIC_MODEL_ID          {7,'T','S','0','5','0','5','B'}
+#if defined(TS0505B_BOARD_IJCZZG9H)
+/* RGBCW strip controller on a Tuya ZTU module (same TLSR8258 1 MB, same five
+ * PWM pads). Keep its stock strings so ZHA keeps the existing entities. */
+#define ZCL_BASIC_MFG_NAME          {16,'_','T','Z','3','2','1','0','_','i','j','c','z','z','g','9','h'}
+#else
 #define ZCL_BASIC_MFG_NAME          {16,'_','T','Z','3','2','1','0','_','b','8','j','d','o','s','x','o'}
+#endif
 
 #define HARDWARE_REV                0x01
 
