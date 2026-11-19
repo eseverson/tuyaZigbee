@@ -52,6 +52,10 @@ extern "C" {
 /* RGBCW strip controller on a Tuya ZTU module (same TLSR8258 1 MB, same five
  * PWM pads). Keep its stock strings so ZHA keeps the existing entities. */
 #define ZCL_BASIC_MFG_NAME          {16,'_','T','Z','3','2','1','0','_','i','j','c','z','z','g','9','h'}
+#elif defined(TS0505B_BOARD_XWQNG7OL)
+/* C02Z CW/WW strip controller (bench unit): same ZTU-style 5-channel MCU
+ * board, stock config JSON drives only C (PB4) and W (PB5). */
+#define ZCL_BASIC_MFG_NAME          {16,'_','T','Z','3','2','1','0','_','x','w','q','n','g','7','o','l'}
 #else
 #define ZCL_BASIC_MFG_NAME          {16,'_','T','Z','3','2','1','0','_','b','8','j','d','o','s','x','o'}
 #endif
@@ -69,8 +73,35 @@ extern "C" {
 #define IMAGE_TYPE                          ((CHIP_TYPE << 8) | IMAGE_TYPE_LIGHT_0505B)
 #endif
 
-/* ---- PWM / LED wiring (fallback values; runtime values come from the
- *      Tuya JSON block when present) ---- */
+/* ---- PWM / LED wiring ---- */
+#if defined(TS0505B_BOARD_XWQNG7OL)
+/* C02Z (bench unit, factory JSON at 0xF8000: cmod:cw, c_pin:4, w_pin:5,
+ * pwmhz:500): only cool white (PB4/PWM4) and warm white (PB5/PWM5) exist.
+ * The R/G/B entries are placeholders on otherwise-unused PWM pins and are
+ * disabled at runtime by MOES_RGB_POPULATED 0. */
+#define MOES_RGB_POPULATED                  0
+#define LED_CW                              GPIO_PB4    /* PWM4 */
+#define LED_WW                              GPIO_PB5    /* PWM5 */
+#define PWM_CW_CHANNEL                      4
+#define PWM_WW_CHANNEL                      5
+#define PWM_CW_MUX                          AS_PWM4
+#define PWM_WW_MUX                          AS_PWM5
+#define LED_R                               GPIO_PC2    /* PWM0, unused */
+#define LED_G                               GPIO_PC3    /* PWM1, unused */
+#define LED_B                               GPIO_PD2    /* PWM3, unused */
+#define PWM_R_CHANNEL                       0
+#define PWM_G_CHANNEL                       1
+#define PWM_B_CHANNEL                       3
+#define PWM_R_MUX                           AS_PWM0
+#define PWM_G_MUX                           AS_PWM1
+#define PWM_B_MUX                           AS_PWM3
+#else
+#define MOES_RGB_POPULATED                  1
+#define PWM_R_MUX                           AS_PWM4
+#define PWM_G_MUX                           AS_PWM1
+#define PWM_B_MUX                           AS_PWM3
+#define PWM_CW_MUX                          AS_PWM5
+#define PWM_WW_MUX                          AS_PWM0
 #define LED_R                               GPIO_PB4    /* PWM4 */
 #define LED_G                               GPIO_PC3    /* PWM1 */
 #define LED_B                               GPIO_PD2    /* PWM3 */
@@ -82,12 +113,13 @@ extern "C" {
 #define PWM_B_CHANNEL                       3
 #define PWM_CW_CHANNEL                      5
 #define PWM_WW_CHANNEL                      0
+#endif
 
-#define PWM_R_CHANNEL_SET()                 do{ gpio_set_func(LED_R, AS_PWM4); }while(0)
-#define PWM_G_CHANNEL_SET()                 do{ gpio_set_func(LED_G, AS_PWM1); }while(0)
-#define PWM_B_CHANNEL_SET()                 do{ gpio_set_func(LED_B, AS_PWM3); }while(0)
-#define PWM_CW_CHANNEL_SET()                do{ gpio_set_func(LED_CW, AS_PWM5); }while(0)
-#define PWM_WW_CHANNEL_SET()                do{ gpio_set_func(LED_WW, AS_PWM0); }while(0)
+#define PWM_R_CHANNEL_SET()                 do{ gpio_set_func(LED_R, PWM_R_MUX); }while(0)
+#define PWM_G_CHANNEL_SET()                 do{ gpio_set_func(LED_G, PWM_G_MUX); }while(0)
+#define PWM_B_CHANNEL_SET()                 do{ gpio_set_func(LED_B, PWM_B_MUX); }while(0)
+#define PWM_CW_CHANNEL_SET()                do{ gpio_set_func(LED_CW, PWM_CW_MUX); }while(0)
+#define PWM_WW_CHANNEL_SET()                do{ gpio_set_func(LED_WW, PWM_WW_MUX); }while(0)
 
 #define R_LIGHT_PWM_CHANNEL                 PWM_R_CHANNEL
 #define G_LIGHT_PWM_CHANNEL                 PWM_G_CHANNEL
@@ -101,6 +133,8 @@ extern "C" {
 #define COOL_LIGHT_PWM_SET()                PWM_CW_CHANNEL_SET()
 
 /* stock pwmhz:4000 - camera-safe, 12000 duty ticks at the 48 MHz PWM clock */
+/* Stock C02Z runs 500 Hz, but at the 48 MHz PWM clock that is 96000 ticks,
+ * past the 16-bit max-tick register; keep the fork's proven 4 kHz. */
 #define MOES_PWM_FREQUENCY_DEFAULT          4000
 
 /* No status LEDs on this board */

@@ -37,11 +37,11 @@ typedef struct {
 /* Keep this table tied to the compiled TS0505B GPIO/PWM definitions. The
  * test intentionally does not consult the factory JSON or any NV state. */
 static const moes_bench_channel_t moes_bench_channels[] = {
-	{ "RED",        LED_R,  PWM_R_CHANNEL,  AS_PWM4 },
-	{ "GREEN",      LED_G,  PWM_G_CHANNEL,  AS_PWM1 },
-	{ "BLUE",       LED_B,  PWM_B_CHANNEL,  AS_PWM3 },
-	{ "COOL_WHITE", LED_CW, PWM_CW_CHANNEL, AS_PWM5 },
-	{ "WARM_WHITE", LED_WW, PWM_WW_CHANNEL, AS_PWM0 },
+	{ "RED",        LED_R,  PWM_R_CHANNEL,  PWM_R_MUX },
+	{ "GREEN",      LED_G,  PWM_G_CHANNEL,  PWM_G_MUX },
+	{ "BLUE",       LED_B,  PWM_B_CHANNEL,  PWM_B_MUX },
+	{ "COOL_WHITE", LED_CW, PWM_CW_CHANNEL, PWM_CW_MUX },
+	{ "WARM_WHITE", LED_WW, PWM_WW_CHANNEL, PWM_WW_MUX },
 };
 
 #define MOES_BENCH_CHANNEL_COUNT \

@@ -49,6 +49,7 @@ typedef struct {
 	u8  pwmChannel;
 	u16 pwmMux;
 	u8  activeLow;
+	u8  enabled;     /* 0: channel not populated on this board; never touch it */
 } moes_chan_t;
 
 static moes_chan_t moes_chan[5];   /* index: 0=R 1=G 2=B 3=CW 4=WW */
@@ -107,8 +108,10 @@ static bool moes_chanInit(moes_chan_t *ch, u8 modulePin, u8 activeLevel,
 		ch->pwmChannel = map.pwmChannel;
 		ch->pwmMux = map.pwmMux;
 		ch->activeLow = (activeLevel == 0);
+		ch->enabled = 1;
 		return TRUE;
 	}
+	ch->enabled = 1;
 	ch->gpio = defGpio;
 	ch->pwmChannel = defPwmCh;
 	ch->pwmMux = defMux;
@@ -203,11 +206,11 @@ void moes_outSet256(u16 r, u16 g, u16 b, u16 cw, u16 ww)
 		b32 = (b32 * g_moesCfg.gmwb) / 100;
 	}
 
-	pwmSetDuty256(moes_chan[0].pwmChannel, moes_duty256(&moes_chan[0], moes_dimTail256(moes_dimCurve256(r32), moes_tailScale256)));
-	pwmSetDuty256(moes_chan[1].pwmChannel, moes_duty256(&moes_chan[1], moes_dimTail256(moes_dimCurve256(g32), moes_tailScale256)));
-	pwmSetDuty256(moes_chan[2].pwmChannel, moes_duty256(&moes_chan[2], moes_dimTail256(moes_dimCurve256(b32), moes_tailScale256)));
-	pwmSetDuty256(moes_chan[3].pwmChannel, moes_duty256(&moes_chan[3], moes_dimTail256(moes_dimCurve256(cw), moes_tailScale256)));
-	pwmSetDuty256(moes_chan[4].pwmChannel, moes_duty256(&moes_chan[4], moes_dimTail256(moes_dimCurve256(ww), moes_tailScale256)));
+	if(moes_chan[0].enabled) pwmSetDuty256(moes_chan[0].pwmChannel, moes_duty256(&moes_chan[0], moes_dimTail256(moes_dimCurve256(r32), moes_tailScale256)));
+	if(moes_chan[1].enabled) pwmSetDuty256(moes_chan[1].pwmChannel, moes_duty256(&moes_chan[1], moes_dimTail256(moes_dimCurve256(g32), moes_tailScale256)));
+	if(moes_chan[2].enabled) pwmSetDuty256(moes_chan[2].pwmChannel, moes_duty256(&moes_chan[2], moes_dimTail256(moes_dimCurve256(b32), moes_tailScale256)));
+	if(moes_chan[3].enabled) pwmSetDuty256(moes_chan[3].pwmChannel, moes_duty256(&moes_chan[3], moes_dimTail256(moes_dimCurve256(cw), moes_tailScale256)));
+	if(moes_chan[4].enabled) pwmSetDuty256(moes_chan[4].pwmChannel, moes_duty256(&moes_chan[4], moes_dimTail256(moes_dimCurve256(ww), moes_tailScale256)));
 }
 
 /*********************************************************************
@@ -245,11 +248,16 @@ void hwLight_init(void)
 {
 	moes_flashCfgLoad();
 
-	moes_chanInit(&moes_chan[0], g_moesCfg.pin_r, g_moesCfg.lv_r, LED_R, PWM_R_CHANNEL, AS_PWM4, 0);
-	moes_chanInit(&moes_chan[1], g_moesCfg.pin_g, g_moesCfg.lv_g, LED_G, PWM_G_CHANNEL, AS_PWM1, 0);
-	moes_chanInit(&moes_chan[2], g_moesCfg.pin_b, g_moesCfg.lv_b, LED_B, PWM_B_CHANNEL, AS_PWM3, 0);
-	moes_chanInit(&moes_chan[3], g_moesCfg.pin_c, g_moesCfg.lv_c, LED_CW, PWM_CW_CHANNEL, AS_PWM5, 0);
-	moes_chanInit(&moes_chan[4], g_moesCfg.pin_w, g_moesCfg.lv_w, LED_WW, PWM_WW_CHANNEL, AS_PWM0, 0);
+	moes_chanInit(&moes_chan[0], g_moesCfg.pin_r, g_moesCfg.lv_r, LED_R, PWM_R_CHANNEL, PWM_R_MUX, 0);
+	moes_chanInit(&moes_chan[1], g_moesCfg.pin_g, g_moesCfg.lv_g, LED_G, PWM_G_CHANNEL, PWM_G_MUX, 0);
+	moes_chanInit(&moes_chan[2], g_moesCfg.pin_b, g_moesCfg.lv_b, LED_B, PWM_B_CHANNEL, PWM_B_MUX, 0);
+	moes_chanInit(&moes_chan[3], g_moesCfg.pin_c, g_moesCfg.lv_c, LED_CW, PWM_CW_CHANNEL, PWM_CW_MUX, 0);
+	moes_chanInit(&moes_chan[4], g_moesCfg.pin_w, g_moesCfg.lv_w, LED_WW, PWM_WW_CHANNEL, PWM_WW_MUX, 0);
+#if !MOES_RGB_POPULATED
+	/* White-only board: the RGB driver stage is not fitted, and the compiled
+	 * RGB pins may be the white pins (C02Z: CW=PB4, which is MOES red). */
+	moes_chan[0].enabled = moes_chan[1].enabled = moes_chan[2].enabled = 0;
+#endif
 
 	if(g_moesCfg.valid && g_moesCfg.pwmhz){
 		moes_pwmMaxTick = PWM_CLOCK_SOURCE / g_moesCfg.pwmhz;
@@ -261,6 +269,7 @@ void hwLight_init(void)
 	drv_pwm_init();
 
 	for(u8 i = 0; i < 5; i++){
+		if(!moes_chan[i].enabled) continue;
 		gpio_set_func(moes_chan[i].gpio, moes_chan[i].pwmMux);
 		pwmInit(moes_chan[i].pwmChannel, 0);
 		drv_pwm_start(moes_chan[i].pwmChannel);
@@ -278,6 +287,7 @@ void hwLight_onOffUpdate(u8 onOff)
 {
 	if(onOff){
 		for(u8 i = 0; i < 5; i++){
+			if(!moes_chan[i].enabled) continue;
 			drv_pwm_start(moes_chan[i].pwmChannel);
 		}
 	}else{
