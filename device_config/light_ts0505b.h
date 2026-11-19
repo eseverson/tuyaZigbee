@@ -47,7 +47,12 @@ extern "C" {
  * the number of characters that follow. "_TZ3210_b8jdosxo" is 16, not 17 -
  * an overstated prefix appends a garbage byte, so z2m's fingerprint match on
  * manufacturerName fails and the device shows up unsupported. */
+#if defined(TS0505B_BOARD_XWQNG7OL)
+/* The stock C02Z firmware reports TS0502B (CCT light), chosen from cmod:cw. */
+#define ZCL_BASIC_MODEL_ID          {7,'T','S','0','5','0','2','B'}
+#else
 #define ZCL_BASIC_MODEL_ID          {7,'T','S','0','5','0','5','B'}
+#endif
 #if defined(TS0505B_BOARD_IJCZZG9H)
 /* RGBCW strip controller on a Tuya ZTU module (same TLSR8258 1 MB, same five
  * PWM pads). Keep its stock strings so ZHA keeps the existing entities. */
