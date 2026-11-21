@@ -485,6 +485,13 @@ void user_init(bool isRetention)
     bdb_defaultReportingCfg(TUYA_LIGHT_ENDPOINT, HA_PROFILE_ID, ZCL_CLUSTER_GEN_ON_OFF, ZCL_ATTRID_ONOFF,
     						0x0000, 0x003c, (u8 *)&reportableChange);
 
+#ifdef ZTU_PARENT_LQI_THRESHOLD
+	{
+		extern u8 NWK_NEIGHBORTBL_ADD_LQITHRESHOLD;
+		NWK_NEIGHBORTBL_ADD_LQITHRESHOLD = ZTU_PARENT_LQI_THRESHOLD;
+	}
+#endif
+
     /* Initialize BDB */
 	bdb_init((af_simple_descriptor_t *)&tuyaLight_simpleDesc, &g_bdbCommissionSetting, &g_zbDemoBdbCb, 1);
 }

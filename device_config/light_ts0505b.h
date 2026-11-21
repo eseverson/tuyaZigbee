@@ -53,6 +53,12 @@ extern "C" {
 #else
 #define ZCL_BASIC_MODEL_ID          {7,'T','S','0','5','0','5','B'}
 #endif
+#if defined(TS0505B_BOARD_IJCZZG9H) || defined(TS0505B_BOARD_XWQNG7OL)
+/* Minimum beacon LQI for a potential parent. The SDK default 0x45 is about
+ * -76 dBm on the 8258 and dropped the coordinator's beacon at a spot where
+ * stock firmware joins it directly; 0x10 is about -94 dBm. */
+#define ZTU_PARENT_LQI_THRESHOLD    0x10
+#endif
 #if defined(TS0505B_BOARD_IJCZZG9H)
 /* RGBCW strip controller on a Tuya ZTU module (same TLSR8258 1 MB, same five
  * PWM pads). Keep its stock strings so ZHA keeps the existing entities. */
