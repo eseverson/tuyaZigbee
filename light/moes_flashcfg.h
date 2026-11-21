@@ -52,7 +52,20 @@ typedef struct {
 
 	u8  defbright;       /* percent */
 	u8  deftemp;         /* percent */
+
+	u8  rgb;             /* cmod includes rgb (valid only when valid=1) */
 } moes_cfg_t;
+
+/* Tuya board JSON header (ZTU/ZT3L strip controllers, e.g. Giderwel C02Z):
+ * EF BE AD DE, u32 CRC-32 (zlib) of the JSON text, u16 JSON length, then the
+ * unquoted-key JSON itself. */
+#define ZTU_BOARD_JSON_MAGIC           0xDEADBEEF
+#define ZTU_BOARD_JSON_HDR_LEN         10
+#define ZTU_BOARD_JSON_MAX_LEN         1024
+
+/* Host-testable pieces of the loader. */
+u32  ztu_crc32(u32 crc, const u8 *p, u32 len);
+bool ztu_cfgParseJson(const char *js, u32 len, moes_cfg_t *out);
 
 extern moes_cfg_t g_moesCfg;
 

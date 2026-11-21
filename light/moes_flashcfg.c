@@ -45,6 +45,143 @@ bool moes_pinmapLookup(u8 jsonPin, moes_pinmap_t *out){
 }
 
 /* ------------------------------------------------------------------ */
+/* Tuya board JSON (ZTU boards). Bitwise CRC-32, reflected 0xEDB88320, the
+ * zlib/IEEE one; ~400 bytes once at boot, so no table. */
+u32 ztu_crc32(u32 crc, const u8 *p, u32 len){
+	crc = ~crc;
+	while(len--){
+		crc ^= *p++;
+		for(u8 k = 0; k < 8; k++){
+			crc = (crc >> 1) ^ (0xEDB88320 & (0 - (crc & 1)));
+		}
+	}
+	return ~crc;
+}
+
+static bool ztu_keyIs(const char *k, u32 klen, const char *name){
+	u32 i = 0;
+	for(; i < klen && name[i]; i++){
+		if(k[i] != name[i]) return FALSE;
+	}
+	return (i == klen && name[i] == 0);
+}
+
+/* Unsigned decimal; FALSE on empty, non-digit or overflow past 65535. */
+static bool ztu_parseU16(const char *v, u32 vlen, u16 *out){
+	u32 n = 0;
+	if(vlen == 0 || vlen > 5) return FALSE;
+	for(u32 i = 0; i < vlen; i++){
+		if(v[i] < '0' || v[i] > '9') return FALSE;
+		n = n * 10 + (u32)(v[i] - '0');
+	}
+	if(n > 0xFFFF) return FALSE;
+	*out = (u16)n;
+	return TRUE;
+}
+
+/* Parse "{k:v,k:v,...}" (Tuya's unquoted form). Only the keys the light
+ * needs are taken; unknown keys are skipped. Channel pins left 0xFF are
+ * absent on this board. The result is valid only if cmod names a known
+ * channel set and every channel it names has a pin the selector table
+ * knows, with no pin used twice. */
+bool ztu_cfgParseJson(const char *js, u32 len, moes_cfg_t *out){
+	u8 *pins[5] = { &out->pin_r, &out->pin_g, &out->pin_b, &out->pin_c, &out->pin_w };
+	u8 *lvs[5]  = { &out->lv_r,  &out->lv_g,  &out->lv_b,  &out->lv_c,  &out->lv_w };
+	static const char *pinKeys[5] = { "r_pin", "g_pin", "b_pin", "c_pin", "w_pin" };
+	static const char *lvKeys[5]  = { "r_lv",  "g_lv",  "b_lv",  "c_lv",  "w_lv" };
+	bool cmodSeen = FALSE;
+	bool want[5] = { FALSE, FALSE, FALSE, FALSE, FALSE };
+
+	for(u8 i = 0; i < 5; i++){ *pins[i] = 0xFF; *lvs[i] = 1; }
+	out->pwmhz = 0;
+
+	if(len < 2 || js[0] != '{' || js[len - 1] != '}') return FALSE;
+
+	u32 i = 1;
+	while(i < len - 1){
+		u32 k = i;
+		while(i < len - 1 && js[i] != ':' && js[i] != ',') i++;
+		if(i >= len - 1 || js[i] != ':'){
+			/* bare token or trailing comma: skip it */
+			i++;
+			continue;
+		}
+		u32 klen = i - k;
+		u32 v = ++i;
+		while(i < len - 1 && js[i] != ',') i++;
+		u32 vlen = i - v;
+		i++;   /* past ',' */
+
+		const char *key = js + k;
+		const char *val = js + v;
+		u16 n;
+
+		for(u8 c = 0; c < 5; c++){
+			if(ztu_keyIs(key, klen, pinKeys[c])){
+				if(!ztu_parseU16(val, vlen, &n) || n > 0xFE) return FALSE;
+				*pins[c] = (u8)n;
+			}else if(ztu_keyIs(key, klen, lvKeys[c])){
+				if(!ztu_parseU16(val, vlen, &n) || n > 1) return FALSE;
+				*lvs[c] = (u8)n;
+			}
+		}
+		if(ztu_keyIs(key, klen, "pwmhz")){
+			if(ztu_parseU16(val, vlen, &n)) out->pwmhz = n;
+		}else if(ztu_keyIs(key, klen, "cmod")){
+			cmodSeen = TRUE;
+			/* rgbcw, rgbc, rgb, cw, c ... (Tuya channel-mode string) */
+			for(u32 j = 0; j < vlen; j++){
+				const char *set = "rgbcw";
+				u8 c = 0;
+				while(c < 5 && set[c] != val[j]) c++;
+				if(c == 5) return FALSE;
+				want[c] = TRUE;
+			}
+		}
+	}
+
+	if(!cmodSeen) return FALSE;
+
+	moes_pinmap_t map;
+	u8 any = 0;
+	for(u8 c = 0; c < 5; c++){
+		if(!want[c]){
+			*pins[c] = 0xFF;   /* not in cmod: not fitted, leave the pad alone */
+			continue;
+		}
+		if(*pins[c] == 0xFF || !moes_pinmapLookup(*pins[c], &map)) return FALSE;
+		for(u8 d = 0; d < c; d++){
+			if(*pins[d] == *pins[c]) return FALSE;
+		}
+		any++;
+	}
+	if(!any) return FALSE;
+
+	out->rgb = (want[0] || want[1] || want[2]) ? 1 : 0;
+	return TRUE;
+}
+
+#if defined(ZTU_BOARD_JSON) && !defined(ZTU_HOSTTEST)
+static bool ztu_flashCfgLoadJson(void){
+	u8 hdr[ZTU_BOARD_JSON_HDR_LEN];
+	static char js[ZTU_BOARD_JSON_MAX_LEN];
+
+	flash_read(MOES_FLASH_CFG_ADDR, ZTU_BOARD_JSON_HDR_LEN, hdr);
+	u32 magic = hdr[0] | (hdr[1] << 8) | (hdr[2] << 16) | ((u32)hdr[3] << 24);
+	u32 crc   = hdr[4] | (hdr[5] << 8) | (hdr[6] << 16) | ((u32)hdr[7] << 24);
+	u32 len   = hdr[8] | (hdr[9] << 8);
+	if(magic != ZTU_BOARD_JSON_MAGIC || len < 2 || len > ZTU_BOARD_JSON_MAX_LEN){
+		return FALSE;
+	}
+	flash_read(MOES_FLASH_CFG_ADDR + ZTU_BOARD_JSON_HDR_LEN, len, (u8 *)js);
+	if(ztu_crc32(0, (u8 *)js, len) != crc){
+		return FALSE;
+	}
+	return ztu_cfgParseJson(js, len, &g_moesCfg);
+}
+#endif
+
+/* ------------------------------------------------------------------ */
 void moes_flashCfgLoad(void){
 	memset((u8 *)&g_moesCfg, 0, sizeof(g_moesCfg));
 
@@ -69,6 +206,26 @@ void moes_flashCfgLoad(void){
 	/* pin_* left 0 on purpose: moes_chanInit() then takes the compiled
 	 * GPIO/PWM-channel path rather than a module-pin lookup. */
 	g_moesCfg.valid = 0;
+
+#if defined(ZTU_BOARD_JSON)
+	/* ZTU strip controllers (C02Z/C05Z family) differ in which channels are
+	 * fitted and where, and the units in the field can't be opened to check.
+	 * The JSON carries a CRC-32, so a torn or foreign block is rejected and
+	 * the compiled map above stays in force; a block that passes is the one
+	 * stock booted from. */
+	moes_cfg_t saved = g_moesCfg;
+	if(ztu_flashCfgLoadJson()){
+		/* The 8258's PWM counter is 16 bits at 48 MHz: below ~733 Hz the
+		 * period overflows. Stock's 500 Hz is out of reach, so keep the
+		 * compiled default unless the JSON asks for something in range. */
+		if(g_moesCfg.pwmhz < 1000 || g_moesCfg.pwmhz > 20000){
+			g_moesCfg.pwmhz = saved.pwmhz;
+		}
+		g_moesCfg.valid = 1;
+	}else{
+		g_moesCfg = saved;
+	}
+#endif
 }
 
 /* ------------------------------------------------------------------ */

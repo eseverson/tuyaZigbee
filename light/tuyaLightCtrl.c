@@ -253,11 +253,21 @@ void hwLight_init(void)
 	moes_chanInit(&moes_chan[2], g_moesCfg.pin_b, g_moesCfg.lv_b, LED_B, PWM_B_CHANNEL, PWM_B_MUX, 0);
 	moes_chanInit(&moes_chan[3], g_moesCfg.pin_c, g_moesCfg.lv_c, LED_CW, PWM_CW_CHANNEL, PWM_CW_MUX, 0);
 	moes_chanInit(&moes_chan[4], g_moesCfg.pin_w, g_moesCfg.lv_w, LED_WW, PWM_WW_CHANNEL, PWM_WW_MUX, 0);
+	if(g_moesCfg.valid){
+		/* The board JSON is authoritative: a channel it doesn't name is not
+		 * fitted, so never drive its compiled fallback pin. */
+		const u8 jsPins[5] = { g_moesCfg.pin_r, g_moesCfg.pin_g, g_moesCfg.pin_b,
+							   g_moesCfg.pin_c, g_moesCfg.pin_w };
+		for(u8 i = 0; i < 5; i++){
+			if(jsPins[i] == 0xFF) moes_chan[i].enabled = 0;
+		}
+	}else{
 #if !MOES_RGB_POPULATED
-	/* White-only board: the RGB driver stage is not fitted, and the compiled
-	 * RGB pins may be the white pins (C02Z: CW=PB4, which is MOES red). */
-	moes_chan[0].enabled = moes_chan[1].enabled = moes_chan[2].enabled = 0;
+		/* White-only board: the RGB driver stage is not fitted, and the compiled
+		 * RGB pins may be the white pins (C02Z: CW=PB4, which is MOES red). */
+		moes_chan[0].enabled = moes_chan[1].enabled = moes_chan[2].enabled = 0;
 #endif
+	}
 
 	if(g_moesCfg.valid && g_moesCfg.pwmhz){
 		moes_pwmMaxTick = PWM_CLOCK_SOURCE / g_moesCfg.pwmhz;

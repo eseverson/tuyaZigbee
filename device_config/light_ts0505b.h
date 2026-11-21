@@ -58,6 +58,10 @@ extern "C" {
  * -76 dBm on the 8258 and dropped the coordinator's beacon at a spot where
  * stock firmware joins it directly; 0x10 is about -94 dBm. */
 #define ZTU_PARENT_LQI_THRESHOLD    0x10
+/* Take pins, active levels, channel set and PWM frequency from the stock
+ * board JSON at 0xF8000 (CRC-checked); the per-board maps below are the
+ * fallback. */
+#define ZTU_BOARD_JSON              1
 #endif
 #if defined(TS0505B_BOARD_IJCZZG9H)
 /* RGBCW strip controller on a Tuya ZTU module (same TLSR8258 1 MB, same five
