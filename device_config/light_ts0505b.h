@@ -106,6 +106,27 @@ extern "C" {
 #define PWM_R_MUX                           AS_PWM0
 #define PWM_G_MUX                           AS_PWM1
 #define PWM_B_MUX                           AS_PWM3
+#elif defined(TS0505B_BOARD_IJCZZG9H)
+/* Giderwel C05Z (cabinet units, RGBCCT). Its board JSON is unread (the
+ * units stay closed). Assumed to share the C02Z board: whites on PB4/PB5 as
+ * in the C02Z JSON, R/G/B on the remaining PWM pads in an unverified order.
+ * The cabinet strips are white-only, so only the whites matter today. */
+#define MOES_RGB_POPULATED                  1
+#define LED_CW                              GPIO_PB4    /* PWM4 */
+#define LED_WW                              GPIO_PB5    /* PWM5 */
+#define PWM_CW_CHANNEL                      4
+#define PWM_WW_CHANNEL                      5
+#define PWM_CW_MUX                          AS_PWM4
+#define PWM_WW_MUX                          AS_PWM5
+#define LED_R                               GPIO_PC2    /* PWM0, order unverified */
+#define LED_G                               GPIO_PC3    /* PWM1, order unverified */
+#define LED_B                               GPIO_PD2    /* PWM3, order unverified */
+#define PWM_R_CHANNEL                       0
+#define PWM_G_CHANNEL                       1
+#define PWM_B_CHANNEL                       3
+#define PWM_R_MUX                           AS_PWM0
+#define PWM_G_MUX                           AS_PWM1
+#define PWM_B_MUX                           AS_PWM3
 #else
 #define MOES_RGB_POPULATED                  1
 #define PWM_R_MUX                           AS_PWM4
