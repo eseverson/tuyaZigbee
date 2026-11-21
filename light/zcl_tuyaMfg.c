@@ -18,9 +18,10 @@
 #include "moes_fxwire.h"
 #include "zcl_tuyaMfg.h"
 #include "moes_bootmark.h"
+#include "moes_flashcfg.h"
 
 /* ---- ZCL attributes: read straight from the engine's state ---- */
-#define ZCL_TUYAFX_ATTR_NUM  4
+#define ZCL_TUYAFX_ATTR_NUM  5
 static const zclAttrInfo_t tuyaFx_attrTbl[ZCL_TUYAFX_ATTR_NUM] = {
 	{ ZCL_ATTRID_TUYA_FX_EFFECT, ZCL_DATA_TYPE_UINT8,  ACCESS_CONTROL_READ | ACCESS_CONTROL_REPORTABLE, (u8*)&g_moesFx.effect },
 	{ ZCL_ATTRID_TUYA_FX_SPEED,  ZCL_DATA_TYPE_UINT8,  ACCESS_CONTROL_READ | ACCESS_CONTROL_REPORTABLE, (u8*)&g_moesFx.speed  },
@@ -28,6 +29,8 @@ static const zclAttrInfo_t tuyaFx_attrTbl[ZCL_TUYAFX_ATTR_NUM] = {
 	/* Build 24. Read-only and NOT reportable: it is boot-constant, so a report
 	 * configuration on it could never fire and would only waste a table slot. */
 	{ ZCL_ATTRID_TUYA_DIAG_LAST_BOOT, ZCL_DATA_TYPE_UINT8, ACCESS_CONTROL_READ, (u8*)&g_moesBootMarkPrev },
+	/* Boot-constant like the above: which board config the lights run from. */
+	{ ZCL_ATTRID_ZTU_DIAG_BOARD_CFG, ZCL_DATA_TYPE_OCTET_STR, ACCESS_CONTROL_READ, g_ztuCfgDiag },
 };
 
 /* ---- deferred frame (build 36) ----

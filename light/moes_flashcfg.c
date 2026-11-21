@@ -21,6 +21,7 @@
 STATIC_ASSERT(MOES_FLASH_EUI_ASCII_LEN == MOES_EUI_ASCII_LEN);
 
 moes_cfg_t g_moesCfg;
+u8 g_ztuCfgDiag[1 + ZTU_CFG_DIAG_LEN];
 
 /* ------------------------------------------------------------------ */
 /* Tuya JSON selector -> TLSR8258 GPIO/PWM. These selector values are not
@@ -226,6 +227,17 @@ void moes_flashCfgLoad(void){
 		g_moesCfg = saved;
 	}
 #endif
+
+	g_ztuCfgDiag[0] = ZTU_CFG_DIAG_LEN;
+	g_ztuCfgDiag[1] = g_moesCfg.valid;
+	g_ztuCfgDiag[2] = g_moesCfg.rgb;
+	g_ztuCfgDiag[3] = g_moesCfg.valid ? g_moesCfg.pin_r : 0xFF;
+	g_ztuCfgDiag[4] = g_moesCfg.valid ? g_moesCfg.pin_g : 0xFF;
+	g_ztuCfgDiag[5] = g_moesCfg.valid ? g_moesCfg.pin_b : 0xFF;
+	g_ztuCfgDiag[6] = g_moesCfg.valid ? g_moesCfg.pin_c : 0xFF;
+	g_ztuCfgDiag[7] = g_moesCfg.valid ? g_moesCfg.pin_w : 0xFF;
+	g_ztuCfgDiag[8] = (g_moesCfg.lv_r ? 1 : 0) | (g_moesCfg.lv_g ? 2 : 0) | (g_moesCfg.lv_b ? 4 : 0)
+					| (g_moesCfg.lv_c ? 8 : 0) | (g_moesCfg.lv_w ? 16 : 0);
 }
 
 /* ------------------------------------------------------------------ */

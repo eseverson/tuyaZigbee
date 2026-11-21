@@ -65,6 +65,11 @@ typedef struct {
 
 /* Host-testable pieces of the loader. */
 u32  ztu_crc32(u32 crc, const u8 *p, u32 len);
+
+/* ZCL octet string mirror of the config in use: length byte + 8 bytes, see
+ * ZCL_ATTRID_ZTU_DIAG_BOARD_CFG. Filled by moes_flashCfgLoad(). */
+#define ZTU_CFG_DIAG_LEN               8
+extern u8 g_ztuCfgDiag[1 + ZTU_CFG_DIAG_LEN];
 bool ztu_cfgParseJson(const char *js, u32 len, moes_cfg_t *out);
 
 extern moes_cfg_t g_moesCfg;

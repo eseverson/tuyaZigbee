@@ -32,6 +32,11 @@ extern "C" {
  * exceptions (a power cycle, or a watchdog/hardware reset); otherwise the
  * SYS_EXCEPTTION_* code + 1. See light/moes_bootmark.h. */
 #define ZCL_ATTRID_TUYA_DIAG_LAST_BOOT 0x0004
+/* Diagnostic, read-only: the board config the lights run from (ZTU boards).
+ * Octet string, 8 bytes: valid (1 = from the stock JSON at 0xF8000, 0 =
+ * compiled fallback), rgb, pin r/g/b/c/w (Tuya selectors, 0xFF = not
+ * fitted), then active levels as a bit mask (bit 0 = r ... bit 4 = w). */
+#define ZCL_ATTRID_ZTU_DIAG_BOARD_CFG  0x0005
 
 status_t zcl_tuyaMfg_register(u8 endpoint, u16 manuCode, u8 attrNum,
 							  const zclAttrInfo_t attrTbl[], cluster_forAppCb_t cb);
