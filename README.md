@@ -50,8 +50,8 @@ What differs from the MOES build:
 - **Own image type per board**, so an OTA server can't offer one board's pin
   map to another. Still filter OTA index entries by `manufacturerName`.
 
-Images: build them as above, or take the `ts0505b` artifact from this fork's
-[Actions runs](https://github.com/eseverson/tuyaZigbee/actions).
+Images: [Releases](https://github.com/eseverson/tuyaZigbee/releases) (tags
+`ztu-b<N>`, N = OTA build number, with `SHA256SUMS`), or build them as above.
 
 Converting from stock: serve `*.tuya.zigbee` (`0x1141`/`0xD3A3`,
 version `0xFFFFFFFF`) from a local OTA index limited to the board's
