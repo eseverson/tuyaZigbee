@@ -68,7 +68,7 @@ extern "C" {
  * PWM pads). Keep its stock strings so ZHA keeps the existing entities. */
 #define ZCL_BASIC_MFG_NAME          {16,'_','T','Z','3','2','1','0','_','i','j','c','z','z','g','9','h'}
 #elif defined(TS0505B_BOARD_XWQNG7OL)
-/* C02Z CW/WW strip controller (bench unit): same ZTU-style 5-channel MCU
+/* C02Z CW/WW strip controller: same ZTU-style 5-channel MCU
  * board, stock config JSON drives only C (PB4) and W (PB5). */
 #define ZCL_BASIC_MFG_NAME          {16,'_','T','Z','3','2','1','0','_','x','w','q','n','g','7','o','l'}
 #else
@@ -97,7 +97,7 @@ extern "C" {
 
 /* ---- PWM / LED wiring ---- */
 #if defined(TS0505B_BOARD_XWQNG7OL)
-/* C02Z (bench unit, factory JSON at 0xF8000: cmod:cw, c_pin:4, w_pin:5,
+/* C02Z (factory JSON at 0xF8000: cmod:cw, c_pin:4, w_pin:5,
  * pwmhz:500): only cool white (PB4/PWM4) and warm white (PB5/PWM5) exist.
  * The R/G/B entries are placeholders on otherwise-unused PWM pins and are
  * disabled at runtime by MOES_RGB_POPULATED 0. */
@@ -118,10 +118,10 @@ extern "C" {
 #define PWM_G_MUX                           AS_PWM1
 #define PWM_B_MUX                           AS_PWM3
 #elif defined(TS0505B_BOARD_IJCZZG9H)
-/* Giderwel C05Z (cabinet units, RGBCCT). Its board JSON is unread (the
- * units stay closed). Assumed to share the C02Z board: whites on PB4/PB5 as
- * in the C02Z JSON, R/G/B on the remaining PWM pads in an unverified order.
- * The cabinet strips are white-only, so only the whites matter today. */
+/* Giderwel C05Z (RGBCCT), the C02Z's sibling board. Fallback for when the
+ * board JSON at 0xF8000 can't be read; the JSON on the units checked reads
+ * r_pin:10 g_pin:11 b_pin:13 c_pin:4 w_pin:5, all active-high, which is
+ * this map. */
 #define MOES_RGB_POPULATED                  1
 #define LED_CW                              GPIO_PB4    /* PWM4 */
 #define LED_WW                              GPIO_PB5    /* PWM5 */
@@ -129,9 +129,9 @@ extern "C" {
 #define PWM_WW_CHANNEL                      5
 #define PWM_CW_MUX                          AS_PWM4
 #define PWM_WW_MUX                          AS_PWM5
-#define LED_R                               GPIO_PC2    /* PWM0, order unverified */
-#define LED_G                               GPIO_PC3    /* PWM1, order unverified */
-#define LED_B                               GPIO_PD2    /* PWM3, order unverified */
+#define LED_R                               GPIO_PC2    /* PWM0 */
+#define LED_G                               GPIO_PC3    /* PWM1 */
+#define LED_B                               GPIO_PD2    /* PWM3 */
 #define PWM_R_CHANNEL                       0
 #define PWM_G_CHANNEL                       1
 #define PWM_B_CHANNEL                       3
