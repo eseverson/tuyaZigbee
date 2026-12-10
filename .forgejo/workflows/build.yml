@@ -1,0 +1,55 @@
+name: Build
+
+# Forgejo/mu CI for the TS0505B builds this fork ships. The upstream
+# .github/workflows/build.yml (GitHub runners, Windows job) is ignored here
+# because this directory exists. Runner quirks: see the me/ci README.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  ts0505b:
+    runs-on: docker
+    container: python:3.14
+    steps:
+      - uses: me/ci/apt@v1
+        with:
+          packages: cmake make bzip2 ca-certificates
+
+      - uses: actions/checkout@v7
+
+      - uses: me/ci/workspace@v1
+
+      - uses: me/ci/retry@v1
+
+      # Telink SDK and tc32 toolchain, both pinned downloads from slow hosts.
+      - uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ${{ github.workspace }}/sdk/Zigbee_SDK.zip
+            ${{ github.workspace }}/sdk/tc32_gcc_v2.0.tar.bz2
+          key: telink-sdk-${{ hashFiles('cmake/TelinkSDK_Linux.cmake') }}
+
+      - name: SDK and toolchain
+        run: mkdir -p sdk && cd sdk && ci-retry 900 cmake -P ../cmake/TelinkSDK_Linux.cmake
+
+      - name: Build moes, ijczzg9h and xwqng7ol
+        run: |
+          set -e
+          for board in moes ijczzg9h xwqng7ol; do
+            t=light_TS0505B; [ "$board" = moes ] || t=${t}_$board
+            cmake -S . -B build-$board -DDEVICE_VARIANT=TS0505B -DTS0505B_BOARD=$board \
+              -DSDK_PREFIX=$PWD/sdk/tl_zigbee_sdk -DTOOLCHAIN_PREFIX=$PWD/sdk/tc32
+            targets="$t.zigbee $t.tuya.zigbee"
+            [ "$board" = moes ] || targets="$targets $t.from0395.zigbee"
+            cmake --build build-$board --target $targets -j"$(nproc)"
+          done
+
+      - uses: actions/upload-artifact@v3
+        with:
+          name: ts0505b
+          path: |
+            build-*/light/*.bin
+            build-*/light/*.zigbee
