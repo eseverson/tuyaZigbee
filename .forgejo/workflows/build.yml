@@ -28,7 +28,7 @@ jobs:
       - uses: actions/cache@v6.1.0
         with:
           path: |
-            ${{ github.workspace }}/sdk/Zigbee_SDK.zip
+            ${{ github.workspace }}/sdk/telink_zigbee_sdk-3.6.8.7.tar.gz
             ${{ github.workspace }}/sdk/tc32_gcc_v2.0.tar.bz2
           key: telink-sdk-${{ hashFiles('cmake/TelinkSDK_Linux.cmake') }}
 
