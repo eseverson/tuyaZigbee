@@ -17,9 +17,9 @@ Current version of firmware have a critical bug, making impossible next updates 
 > placing the staging bank where the stock Tuya bootloader actually looks (see
 > "OTA that keeps working" below). It still stands for upstream builds.
 
-## Tuya ZTU / ZT3L strip controllers (this fork, branch `ztu`)
+## Tuya ZTU / ZT3L strip controllers (this fork)
 
-This branch adds two board variants of the TS0505B build for Giderwel-style
+This fork adds two board variants of the TS0505B build for Giderwel-style
 LED strip controllers on a Tuya ZTU/ZT3L module (TLSR8258, 1 MB). They run as
 Zigbee routers. The stock firmware on these units never answers route
 requests for its sleepy children, so those children become unreachable.
