@@ -122,6 +122,10 @@
 #define IMAGE_TYPE_LIGHT_0503B              (0x13 | (IMAGE_TYPE_BOOT_FLAG << 7))
 #define IMAGE_TYPE_LIGHT_0504B              (0x14 | (IMAGE_TYPE_BOOT_FLAG << 7))
 #define IMAGE_TYPE_LIGHT_0505B              (0x15 | (IMAGE_TYPE_BOOT_FLAG << 7))
+/* TS0505B board variants with their own pin maps: a distinct image type
+ * keeps an OTA server from offering one board's image to another. */
+#define IMAGE_TYPE_LIGHT_0505B_C05Z         (0x1E | (IMAGE_TYPE_BOOT_FLAG << 7))
+#define IMAGE_TYPE_LIGHT_0505B_C02Z         (0x1F | (IMAGE_TYPE_BOOT_FLAG << 7))
 
 #define IMAGE_TYPE_SWITCH_ZBWS01A           (0x21 | (IMAGE_TYPE_BOOT_FLAG << 7))
 

@@ -84,6 +84,13 @@ extern "C" {
  * the served header to 0x1141/0xD3A3 - see tools/make_ota.py -c/-t. */
 #ifdef BUILD_BOOTLOADER
 #define IMAGE_TYPE                          ((CHIP_TYPE << 8) | IMAGE_TYPE_BOOTLOADER)
+#elif defined(TS0505B_BOARD_IJCZZG9H)
+/* 0x039E: C05Z. Units on an earlier 0x0395 build take the one-time
+ * .from0395.zigbee image, whose served header still says 0x0395. */
+#define IMAGE_TYPE                          ((CHIP_TYPE << 8) | IMAGE_TYPE_LIGHT_0505B_C05Z)
+#elif defined(TS0505B_BOARD_XWQNG7OL)
+/* 0x039F: C02Z, same migration path as above. */
+#define IMAGE_TYPE                          ((CHIP_TYPE << 8) | IMAGE_TYPE_LIGHT_0505B_C02Z)
 #else
 #define IMAGE_TYPE                          ((CHIP_TYPE << 8) | IMAGE_TYPE_LIGHT_0505B)
 #endif

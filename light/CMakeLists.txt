@@ -18,11 +18,15 @@ ENDIF()
 # "ijczzg9h" (C05Z RGBCW strip controller, _TZ3210_ijczzg9h) or
 # "xwqng7ol" (C02Z CW/WW strip controller, _TZ3210_xwqng7ol).
 SET(TS0505B_BOARD "moes" CACHE STRING "TS0505B board: moes, ijczzg9h or xwqng7ol")
+# OTA image type, matching IMAGE_TYPE in device_config/light_ts0505b.h.
+SET(TS0505B_IMAGE_TYPE 0x0395)
 IF(DEVICE_VARIANT STREQUAL "TS0505B" AND NOT TS0505B_BOARD STREQUAL "moes")
     IF(TS0505B_BOARD STREQUAL "ijczzg9h")
         ADD_DEFINITIONS(-DTS0505B_BOARD_IJCZZG9H=1)
+        SET(TS0505B_IMAGE_TYPE 0x039E)
     ELSEIF(TS0505B_BOARD STREQUAL "xwqng7ol")
         ADD_DEFINITIONS(-DTS0505B_BOARD_XWQNG7OL=1)
+        SET(TS0505B_IMAGE_TYPE 0x039F)
     ELSE()
         MESSAGE(FATAL_ERROR "Unknown TS0505B_BOARD '${TS0505B_BOARD}'")
     ENDIF()
@@ -337,12 +341,12 @@ IF(DEVICE_VARIANT STREQUAL "TS0505B")
     IF(MOES_BENCH_SELFTEST)
         ADD_BIN_TARGET(${TARGET} ${PROJECT_SOURCE_DIR}/tools
             EXPECTED_MANUFACTURER 0x6464
-            EXPECTED_IMAGE_TYPE 0x0395
+            EXPECTED_IMAGE_TYPE ${TS0505B_IMAGE_TYPE}
             EXPECTED_FILE_VERSION ${MOES_TS0505B_FILE_VERSION})
     ELSE()
         ADD_BIN_TARGET(${TARGET} ${PROJECT_SOURCE_DIR}/tools
             EXPECTED_MANUFACTURER 0x6464
-            EXPECTED_IMAGE_TYPE 0x0395
+            EXPECTED_IMAGE_TYPE ${TS0505B_IMAGE_TYPE}
             EXPECTED_FILE_VERSION ${MOES_TS0505B_FILE_VERSION}
             EXPECTED_SW_BUILD_ID ${MOES_TS0505B_SW_BUILD_ID})
     ENDIF()
@@ -353,12 +357,37 @@ IF(NOT MOES_BENCH_SELFTEST)
     IF(DEVICE_VARIANT STREQUAL "TS0505B")
         ADD_OTA_TARGET(${TARGET} ${PROJECT_SOURCE_DIR}/tools
             EXPECTED_MANUFACTURER 0x6464
-            EXPECTED_IMAGE_TYPE 0x0395
+            EXPECTED_IMAGE_TYPE ${TS0505B_IMAGE_TYPE}
             EXPECTED_FILE_VERSION ${MOES_TS0505B_FILE_VERSION}
             EXPECTED_SW_BUILD_ID ${MOES_TS0505B_SW_BUILD_ID})
     ELSE()
         ADD_OTA_TARGET(${TARGET} ${PROJECT_SOURCE_DIR}/tools)
     ENDIF()
+ENDIF()
+
+# TS0505B board variants: units already converted with a build that still
+# used the shared MOES image type 0x0395 query for 0x0395 and only take an
+# image served under it. The one-time .from0395.zigbee wraps this build (its
+# own header carries the board's type) in a 0x0395 container; after it the
+# unit queries with its board type and takes the plain .zigbee images.
+IF(DEVICE_VARIANT STREQUAL "TS0505B" AND NOT TS0505B_BOARD STREQUAL "moes"
+   AND NOT MOES_BENCH_SELFTEST)
+    IF(EXECUTABLE_OUTPUT_PATH)
+        SET(MIGRATE_BASE "${EXECUTABLE_OUTPUT_PATH}/${TARGET}")
+    ELSE()
+        SET(MIGRATE_BASE "${TARGET}")
+    ENDIF()
+    ADD_CUSTOM_TARGET("${TARGET}.from0395.zigbee" ALL
+        DEPENDS ${TARGET}.bin
+        COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/make_ota.py
+            -o ${MIGRATE_BASE}.from0395.zigbee -t 0x0395 ${MIGRATE_BASE}.bin
+        COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/verify_artifact.py
+            --raw ${MIGRATE_BASE}.bin --zigbee ${MIGRATE_BASE}.from0395.zigbee
+            --expected-manufacturer 0x6464
+            --expected-image-type ${TS0505B_IMAGE_TYPE}
+            --expected-file-version ${MOES_TS0505B_FILE_VERSION}
+            --expected-sw-build-id ${MOES_TS0505B_SW_BUILD_ID}
+            --outer-expected-image-type 0x0395)
 ENDIF()
 
 # TS0505B: also build the from-stock conversion OTA - served to stock Tuya
@@ -367,7 +396,7 @@ ENDIF()
 IF(DEVICE_VARIANT STREQUAL "TS0505B" AND NOT MOES_BENCH_SELFTEST)
     ADD_TUYA_OTA_TARGET(${TARGET} ${PROJECT_SOURCE_DIR}/tools 0x1141 0xD3A3 0xFFFFFFFF
         EXPECTED_MANUFACTURER 0x6464
-        EXPECTED_IMAGE_TYPE 0x0395
+        EXPECTED_IMAGE_TYPE ${TS0505B_IMAGE_TYPE}
         EXPECTED_FILE_VERSION ${MOES_TS0505B_FILE_VERSION}
         EXPECTED_SW_BUILD_ID ${MOES_TS0505B_SW_BUILD_ID})
 ENDIF()
