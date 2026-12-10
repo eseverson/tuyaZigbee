@@ -1,5 +1,9 @@
 # tuyaZigbee
-[![Build](https://github.com/doctor64/tuyaZigbee/actions/workflows/build.yml/badge.svg)](https://github.com/doctor64/tuyaZigbee/actions/workflows/build.yml)
+[![Build](https://github.com/eseverson/tuyaZigbee/actions/workflows/build.yml/badge.svg)](https://github.com/eseverson/tuyaZigbee/actions/workflows/build.yml)
+
+Fork of [s0meguy1/tuyaZigbee](https://github.com/s0meguy1/tuyaZigbee) (itself a fork of
+[doctor64/tuyaZigbee](https://github.com/doctor64/tuyaZigbee)) that adds the Tuya ZTU
+strip-controller variants described below. The MOES sections are s0meguy1's.
 
 > **MOES TS0505B: experimental custom firmware, and the conversion path works
 > end to end.** A stock fixture can be converted over the air, keeps its Zigbee
@@ -45,6 +49,9 @@ What differs from the MOES build:
   that stock firmware joined directly.
 - **Own image type per board**, so an OTA server can't offer one board's pin
   map to another. Still filter OTA index entries by `manufacturerName`.
+
+Images: build them as above, or take the `ts0505b` artifact from this fork's
+[Actions runs](https://github.com/eseverson/tuyaZigbee/actions).
 
 Converting from stock: serve `*.tuya.zigbee` (`0x1141`/`0xD3A3`,
 version `0xFFFFFFFF`) from a local OTA index limited to the board's
@@ -215,7 +222,7 @@ way in is over the air.
 
 #### Getting the firmware
 
-**Prebuilt images are published as [Releases](https://github.com/s0meguy1/tuyaZigbee/releases)** —
+**Prebuilt MOES images are published as [s0meguy1's Releases](https://github.com/s0meguy1/tuyaZigbee/releases)** —
 the firmware is deliberately *not* committed to this repository, because a
 rebuild of identical sources differs in its embedded date code and CRC and
 would stop matching what is actually deployed.
@@ -437,7 +444,7 @@ See [docs/ota_tuya.md](docs/ota_tuya.md)
 See [docs/ota.md](docs/ota.md)
 
 # Support & help
-If you need assistance you can check [opened issues](https://github.com/doctor64/tuyaZigbee/issues). Feel free to help with Pull Requests when you were able to fix things or add new devices or just share the love on social media.
+For the original devices, check [doctor64's issues](https://github.com/doctor64/tuyaZigbee/issues). Feel free to help with Pull Requests when you were able to fix things or add new devices or just share the love on social media.
 
 Check Diskord channels 
 + [#general](https://discord.gg/xSRjUS7Vpy)

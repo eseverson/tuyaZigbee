@@ -5,7 +5,7 @@ directory is tracked, and the `.gitignore` enforces that.
 
 ## Where the firmware actually is
 
-Prebuilt images are published as **GitHub Releases**, with a sha256 for each
+Prebuilt MOES images are published as s0meguy1's **GitHub Releases**, with a sha256 for each
 file:
 
 <https://github.com/s0meguy1/tuyaZigbee/releases>

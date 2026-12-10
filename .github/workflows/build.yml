@@ -2,90 +2,47 @@ name: Build
 
 on:
   push:
-    branches: [ "*" ]
+    branches: [ "main" ]
   pull_request:
-    branches: [ "master" ]
+    branches: [ "main" ]
 
 jobs:
-  build:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-
+  ts0505b:
+    runs-on: ubuntu-latest
     steps:
     - name: Checkout Repository
       uses: actions/checkout@v4
 
-    - name: Cache SDK and Toolchain
+    - name: Cache SDK and Toolchain downloads
       uses: actions/cache@v4
       with:
         path: |
-          build/app
-          build/innoextract.exe
-          build/tc32
-          build/tl_zigbee_sdk
-        key: |
-          toolchain-${{ matrix.os }}-${{ hashFiles('build/tc32') }}
-        restore-keys: |
-          toolchain-${{ matrix.os }}
-        save-always: true
+          sdk/telink_zigbee_sdk-3.6.8.7.tar.gz
+          sdk/tc32_gcc_v2.0.tar.bz2
+        key: telink-sdk-${{ hashFiles('cmake/TelinkSDK_Linux.cmake') }}
 
-    - name: Install SDK and Toolchain (Windows)
-      if: matrix.os == 'windows-latest'
+    - name: Install SDK and Toolchain
       run: |
-        mkdir build -ErrorAction SilentlyContinue
-        cd build
-        cmake -P ../cmake/TelinkSDK_Win.cmake
-        choco install ninja
-
-    - name: Install SDK and Toolchain (Linux)
-      if: matrix.os == 'ubuntu-latest'
-      run: |
-        mkdir -p build
-        cd build
+        mkdir -p sdk
+        cd sdk
         cmake -P ../cmake/TelinkSDK_Linux.cmake
 
-    - name: Add Toolchain Path (Windows)
-      if: matrix.os == 'windows-latest'
+    - name: Build moes, ijczzg9h and xwqng7ol
       run: |
-        "${PWD}\build\app\opt\tc32\bin;${PWD}\build\app\bin\" | Out-File -File $env:GITHUB_PATH -Append
+        set -e
+        for board in moes ijczzg9h xwqng7ol; do
+          t=light_TS0505B; [ "$board" = moes ] || t=${t}_$board
+          cmake -S . -B build-$board -DDEVICE_VARIANT=TS0505B -DTS0505B_BOARD=$board \
+            -DSDK_PREFIX=$PWD/sdk/tl_zigbee_sdk -DTOOLCHAIN_PREFIX=$PWD/sdk/tc32
+          targets="$t.zigbee $t.tuya.zigbee"
+          [ "$board" = moes ] || targets="$targets $t.from0395.zigbee"
+          cmake --build build-$board --target $targets -j"$(nproc)"
+        done
 
-    - name: Build (Windows)
-      if: matrix.os == 'windows-latest'
-      run: |
-        cmake . -G "Ninja" -B build
-        cmake --build build -j 1
-
-    - name: Build (Linux)
-      if: matrix.os == 'ubuntu-latest'
-      run: |
-        cmake . -B build
-        cmake --build build
-
-    - name: Archive switch files
+    - name: Archive images
       uses: actions/upload-artifact@v4
       with:
-        name: switch-${{matrix.os}}
+        name: ts0505b
         path: |
-          build/switch/switch*
-          build/switch/*switch.zigbee
-          !build/**/*.lst
-
-    - name: Archive light files
-      uses: actions/upload-artifact@v4
-      with:
-        name: light-${{matrix.os}}
-        path: |
-          build/light/light*
-          build/light/*light.zigbee
-          !build/**/*.lst
-
-    - name: Archive IASsensor files
-      uses: actions/upload-artifact@v4
-      with:
-        name: IASsensor-${{matrix.os}}
-        path: |
-          build/IASsensor/IASsensor*
-          build/IASsensor/*IASsensor.zigbee
-          !build/**/*.lst
+          build-*/light/*.bin
+          build-*/light/*.zigbee
