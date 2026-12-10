@@ -9,13 +9,11 @@
 > [docs/moes_ts0505b_conversion.md](docs/moes_ts0505b_conversion.md) before
 > installing it.
 
-**ATTENTION!**
-Current version of firmware have a critical bug, making impossible next updates over OTA. If you don't have hardware programmer, do not install updated firmware until bug is fixed.
-
-> The upstream warning immediately above concerns where an update is staged in
-> flash. **This fork fixes that specific bug** for the MOES TS0505B target, by
-> placing the staging bank where the stock Tuya bootloader actually looks (see
-> "OTA that keeps working" below). It still stands for upstream builds.
+> **OTA staging bug:** upstream builds stage updates where the stock Tuya
+> bootloader doesn't look, so a second OTA never takes. The TS0505B builds
+> here (MOES, C05Z, C02Z) fix that (see "OTA that keeps working" below). The
+> switch and IAS sensor builds still have it: keep a hardware programmer at
+> hand before installing those.
 
 ## Tuya ZTU / ZT3L strip controllers (this fork)
 
