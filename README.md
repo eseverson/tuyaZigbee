@@ -17,6 +17,53 @@ Current version of firmware have a critical bug, making impossible next updates 
 > placing the staging bank where the stock Tuya bootloader actually looks (see
 > "OTA that keeps working" below). It still stands for upstream builds.
 
+## Tuya ZTU / ZT3L strip controllers (this fork, branch `ztu`)
+
+This branch adds two board variants of the TS0505B build for Giderwel-style
+LED strip controllers on a Tuya ZTU/ZT3L module (TLSR8258, 1 MB). They run as
+Zigbee routers. The stock firmware on these units never answers route
+requests for its sleepy children, so those children become unreachable.
+
+| `TS0505B_BOARD` | Device | Reports | OTA image type |
+|---|---|---|---|
+| `ijczzg9h` | C05Z RGB+CCT, `_TZ3210_ijczzg9h` | `TS0505B` | `0x039E` |
+| `xwqng7ol` | C02Z CCT, `_TZ3210_xwqng7ol` | `TS0502B` | `0x039F` |
+| `moes` (default) | MOES, as below | `TS0505B` | `0x0395` |
+
+```
+cmake -S . -B build -DDEVICE_VARIANT=TS0505B -DTS0505B_BOARD=ijczzg9h ...
+cmake --build build --target light_TS0505B_ijczzg9h.tuya.zigbee
+```
+
+What differs from the MOES build:
+
+- **Pins from the device itself.** At boot the firmware reads the stock Tuya
+  board config JSON at flash `0xF8000` (CRC-checked) and takes the R/G/B/C/W
+  pins, their active levels and the channel set from it. The compiled map is
+  the fallback. EF00 attribute `0x0005` (read-only octet string: valid, rgb,
+  pins r/g/b/c/w, level mask) reports what is in use.
+- **Parent LQI cutoff 0x10** (about -94 dBm) instead of the SDK's 0x45
+  (about -76 dBm). With the default, the converted unit ignored a coordinator
+  that stock firmware joined directly.
+- **Own image type per board**, so an OTA server can't offer one board's pin
+  map to another. Still filter OTA index entries by `manufacturerName`.
+
+Converting from stock: serve `*.tuya.zigbee` (`0x1141`/`0xD3A3`,
+version `0xFFFFFFFF`) from a local OTA index limited to the board's
+`manufacturerName`. Verified on stock build `0x69`: secure OTA was not
+enforced. Things to plan for:
+
+- The converted unit comes up **factory-new** and needs a permit-join window
+  to rejoin. It keeps its IEEE address, so ZHA keeps its entities.
+- It **loses its Zigbee group memberships**. Note them first and re-add them.
+- Its **sleepy children are stranded**. List them (Mgmt_Lqi) before
+  converting and wake each one afterward.
+- Units already running a build that used image type `0x0395` take the
+  one-time `*.from0395.zigbee`, then the plain `*.zigbee` images.
+
+Recovery is over SWS with pvvx's TlsrComProg825x/floader. Keep a full flash
+dump first: calibration and MAC live at `0xFE000`-`0xFFFFF`.
+
 ## MOES TS0505B custom firmware
 
 Replacement firmware for the Moes ZB-TDD6-RCW-4 RGB+CCT downlight
