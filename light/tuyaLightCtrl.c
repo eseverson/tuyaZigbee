@@ -418,7 +418,13 @@ void hsvToRGB(u8 hue, u8 saturation, u8 level, u8 *R, u8 *G, u8 *B)
 		return;
 	}
 
-	region = (rHue < 360) ? (rHue / 60) : 0;
+	/* ZCL hue 254 scales to exactly 360 degrees, which is 0. Wrapping only the
+	 * region left remainder at 360*4, truncated to 160 in a u8, so the last
+	 * step of every hue wheel rendered orange: the rainbow's flash at the wrap. */
+	if(rHue >= 360){
+		rHue -= 360;
+	}
+	region = rHue / 60;
 	remainder = (rHue - (region * 60)) * 4;
 
 	p = (u8)(((u16)rV * (255 - rS)) >> 8);
