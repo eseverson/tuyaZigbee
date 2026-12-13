@@ -106,7 +106,8 @@ extern moes_fx_t g_moesFx;
 /* Before stack_init(): a plain memset, no stack or NV dependency. */
 void lightFx_init(void);
 
-/* After stack_init() (nv_init() lives inside it): restore the fixture index. */
+/* After stack_init() (nv_init() lives inside it): restore the fixture index,
+ * the stored show settings and stored show slot 0. */
 void lightFx_nvLoad(void);
 
 /* Start an effect with the current parameters; the same effect restarts from
@@ -130,6 +131,11 @@ void lightFx_zclOnOff(u8 onOff);
 
 /* Apply a parsed datapoint frame now (delay is the caller's business). */
 bool lightFx_applyFrame(const moes_fxFrame_t *f);
+
+/* Note a unicast frame that was just applied: if it changed any show setting
+ * (MOES_FXF_SETTINGS), store the settings in NV a couple of seconds after the
+ * last such change. lightFx_nvLoad() restores them at boot. */
+void lightFx_settingsNoteFrame(const moes_fxFrame_t *f);
 
 /* Cue list. Entries arrive in wire form (moes_fxwire.h), n at a time from
  * `start`; start 0 begins a new list. A list runs only once every entry from 0

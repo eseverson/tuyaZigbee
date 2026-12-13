@@ -42,6 +42,7 @@ static const zclAttrInfo_t tuyaFx_attrTbl[ZCL_TUYAFX_ATTR_NUM] = {
  * moment it is needed. There is one slot: any new frame, delayed or not,
  * replaces a pending one - the newest command always wins. */
 static moes_fxFrame_t tuyaFx_pending;
+static bool tuyaFx_pendingUnicast;
 static ev_timer_event_t *tuyaFx_delayTimer = NULL;
 
 /* ---- reports (build 36) ----
@@ -132,7 +133,9 @@ static s32 tuyaFx_delayTimerCb(void *arg)
 {
 	(void)arg;
 	tuyaFx_delayTimer = NULL;
-	lightFx_applyFrame(&tuyaFx_pending);
+	if(lightFx_applyFrame(&tuyaFx_pending) && tuyaFx_pendingUnicast){
+		lightFx_settingsNoteFrame(&tuyaFx_pending);
+	}
 	tuyaFx_stateChanged();
 	return -1;
 }
@@ -198,6 +201,7 @@ static status_t tuyaMfg_cmdHandler(zclIncoming_t *pInMsg)
 
 	if((f.present & MOES_FXF_DELAY) && f.delay){
 		tuyaFx_pending = f;
+		tuyaFx_pendingUnicast = unicast;
 		tuyaFx_delayTimer = TL_ZB_TIMER_SCHEDULE(tuyaFx_delayTimerCb, NULL, f.delay);
 		if(!tuyaFx_delayTimer){
 			return ZCL_STA_INSUFFICIENT_SPACE;
@@ -209,6 +213,7 @@ static status_t tuyaMfg_cmdHandler(zclIncoming_t *pInMsg)
 		return ZCL_STA_INVALID_VALUE;
 	}
 	if(unicast){
+		lightFx_settingsNoteFrame(&f);
 		tuyaFx_reportSchedule();
 	}
 	return ZCL_STA_SUCCESS;

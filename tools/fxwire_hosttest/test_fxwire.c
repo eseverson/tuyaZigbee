@@ -312,6 +312,70 @@ int main(void)
 		printf("  report is %u bytes of %u\n", rlen, (unsigned)MOES_FX_REPORT_MAX_LEN);
 	}
 
+	printf("show settings kept across power cuts\n");
+	{
+		moes_fxSettings_t a, b;
+		unsigned char rec[MOES_FX_SETTINGS_LEN];
+		moes_fxFrame_t f;
+
+		moes_fxSettingsDefault(&a);
+		check("default speed is 50", a.speed == 50);
+		check("default hue follows", a.hue == MOES_FX_HUE_FOLLOW);
+		check("default level follows", a.level == MOES_FX_LEVEL_FOLLOW);
+		check("default sat is 100", a.sat == 100);
+
+		a.speed = 10; a.hue = 270; a.sat = 40; a.level = 128; a.takeover = 1;
+		a.density = 33; a.phase = 90; a.spread = 359;
+		moes_fxSettingsPack(&a, rec);
+		check("record starts with its version", rec[0] == MOES_FX_SETTINGS_VER);
+		check("round trip unpacks", moes_fxSettingsUnpack(rec, sizeof rec, &b));
+		check("round trip is exact", memcmp(&a, &b, sizeof a) == 0);
+
+		check("wrong length is refused", !moes_fxSettingsUnpack(rec, sizeof rec - 1, &b));
+		rec[0] = MOES_FX_SETTINGS_VER + 1;
+		check("unknown version is refused", !moes_fxSettingsUnpack(rec, sizeof rec, &b));
+
+		moes_fxSettingsPack(&a, rec); rec[1] = 0;     /* speed 0 */
+		check("speed 0 is refused", !moes_fxSettingsUnpack(rec, sizeof rec, &b));
+		moes_fxSettingsPack(&a, rec); rec[2] = 101;   /* sat */
+		check("sat 101 is refused", !moes_fxSettingsUnpack(rec, sizeof rec, &b));
+		moes_fxSettingsPack(&a, rec); rec[4] = 2;     /* takeover */
+		check("takeover 2 is refused", !moes_fxSettingsUnpack(rec, sizeof rec, &b));
+		moes_fxSettingsPack(&a, rec); rec[5] = 101;   /* density */
+		check("density 101 is refused", !moes_fxSettingsUnpack(rec, sizeof rec, &b));
+		moes_fxSettingsPack(&a, rec); rec[6] = 0x01; rec[7] = 0x68;   /* hue 360 */
+		check("hue 360 is refused (follow is stored as 0xFFFF)", !moes_fxSettingsUnpack(rec, sizeof rec, &b));
+		moes_fxSettingsPack(&a, rec); rec[8] = 0x01; rec[9] = 0x68;   /* phase 360 */
+		check("phase 360 is refused", !moes_fxSettingsUnpack(rec, sizeof rec, &b));
+		a.hue = MOES_FX_HUE_FOLLOW; a.level = MOES_FX_LEVEL_FOLLOW;
+		moes_fxSettingsPack(&a, rec);
+		check("follow sentinels survive", moes_fxSettingsUnpack(rec, sizeof rec, &b) && b.hue == MOES_FX_HUE_FOLLOW && b.level == MOES_FX_LEVEL_FOLLOW);
+
+		/* Merge takes only the settings a frame carries. */
+		moes_fxSettingsDefault(&a);
+		fstart(1); fvalue(MOES_DP_SPEED, 7); fenum(MOES_DP_EFFECT, 1); fvalue(MOES_DP_DURATION, 5000);
+		check("speed+effect frame parses", moes_fxWireParse(frame, flen, EF_MAX, &f, NULL, NULL) == MOES_FXW_OK);
+		check("frame carries a setting", (f.present & MOES_FXF_SETTINGS) != 0);
+		check("merge reports a change", moes_fxSettingsMerge(&a, &f));
+		check("merge took the speed", a.speed == 7);
+		check("merge left the rest", a.sat == 100 && a.hue == MOES_FX_HUE_FOLLOW && a.level == MOES_FX_LEVEL_FOLLOW);
+		check("same frame again is no change", !moes_fxSettingsMerge(&a, &f));
+
+		fstart(2); fenum(MOES_DP_EFFECT, 2); fvalue(MOES_DP_DURATION, 5000);
+		check("effect-only frame parses", moes_fxWireParse(frame, flen, EF_MAX, &f, NULL, NULL) == MOES_FXW_OK);
+		check("effect/duration are not settings", (f.present & MOES_FXF_SETTINGS) == 0);
+
+		fstart(3); fvalue(MOES_DP_HUE, 400); fvalue(MOES_DP_LEVEL, 200); fvalue(MOES_DP_FADE, 1000);
+		fvalue(MOES_DP_SAT, 0); fenum(MOES_DP_TAKEOVER, 1); fvalue(MOES_DP_DENSITY, 9);
+		fvalue(MOES_DP_PHASE, 45); fvalue(MOES_DP_SPREAD, 30);
+		check("all-settings frame parses", moes_fxWireParse(frame, flen, EF_MAX, &f, NULL, NULL) == MOES_FXW_OK);
+		check("all-settings merge changes", moes_fxSettingsMerge(&a, &f));
+		check("all settings taken", a.hue == MOES_FX_HUE_FOLLOW && a.level == 200 && a.sat == 0 && a.takeover == 1
+		      && a.density == 9 && a.phase == 45 && a.spread == 30 && a.speed == 7);
+		moes_fxSettingsPack(&a, rec);
+		check("merged settings pack to a valid record", moes_fxSettingsUnpack(rec, sizeof rec, &b));
+	}
+
 	if(failures){
 		printf("\n%d FAILING check(s)\n", failures);
 		return 1;

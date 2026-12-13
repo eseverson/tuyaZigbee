@@ -216,6 +216,50 @@ typedef struct {
 unsigned int moes_fxWireReportBuild(unsigned char *buf, unsigned int cap,
                                     unsigned short seq, const moes_fxReport_t *st);
 
+/*
+ * Show settings kept across power cuts. A unicast frame that changes any of
+ * these is stored in NV (debounced, only on change), and the fixture reloads
+ * them at boot, so a power cut no longer puts speed, colour and level back to
+ * their defaults. Group frames and cue lists never touch the record: they are
+ * shows, not settings, and storing them would wear the flash.
+ *
+ * Record, MOES_FX_SETTINGS_LEN bytes, big-endian:
+ *
+ *     ver u8 | speed u8 | sat u8 | level u8 | takeover u8 | density u8 |
+ *     hue u16 | phase u16 | spread u16
+ *
+ * hue is 0..359 or MOES_FX_HUE_FOLLOW, level 0..254 or MOES_FX_LEVEL_FOLLOW.
+ * A record with another version, length or any out-of-range value is ignored.
+ */
+typedef struct {
+	unsigned char  speed;
+	unsigned char  sat;
+	unsigned char  level;
+	unsigned char  takeover;
+	unsigned char  density;
+	unsigned short hue;
+	unsigned short phase;
+	unsigned short spread;
+} moes_fxSettings_t;
+
+#define MOES_FX_SETTINGS_LEN  12u
+#define MOES_FX_SETTINGS_VER  1u
+
+/* The frame bits that are settings. */
+#define MOES_FXF_SETTINGS (MOES_FXF_SPEED | MOES_FXF_PHASE | MOES_FXF_HUE | MOES_FXF_SAT | \
+                           MOES_FXF_SPREAD | MOES_FXF_LEVEL | MOES_FXF_TAKEOVER | MOES_FXF_DENSITY)
+
+/* The engine's power-up values. */
+void moes_fxSettingsDefault(moes_fxSettings_t *s);
+
+void moes_fxSettingsPack(const moes_fxSettings_t *s, unsigned char out[MOES_FX_SETTINGS_LEN]);
+
+/* Returns 1 and fills `out` if the record is valid, else 0 and leaves `out` alone. */
+int moes_fxSettingsUnpack(const unsigned char *in, unsigned int len, moes_fxSettings_t *out);
+
+/* Copy the settings a parsed frame carries into `s`. Returns 1 if anything changed. */
+int moes_fxSettingsMerge(moes_fxSettings_t *s, const moes_fxFrame_t *f);
+
 #ifdef __cplusplus
 }
 #endif

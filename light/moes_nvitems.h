@@ -24,6 +24,9 @@
  * base (0x75..0x78), each a fixed 289-byte record: count u8 + 32 wire entries.
  * Fixed length so a read can require the exact size (see the note below). */
 #define MOES_NV_ITEM_FX_CUE_SLOT0      0x75
+/* Light-show settings kept across power cuts: one fixed MOES_FX_SETTINGS_LEN
+ * (12-byte) versioned record, written only when a unicast frame changes it. */
+#define MOES_NV_ITEM_FX_SETTINGS       0x79
 
 #if (MOES_NV_ITEM_SKIP_RST == MOES_NV_ITEM_BOOT_PROBATION) || \
     (MOES_NV_ITEM_SKIP_RST == MOES_NV_ITEM_BOOT_YOUNG) || \
@@ -39,6 +42,9 @@
 #endif
 #if (MOES_NV_ITEM_FX_CUE_SLOT0 <= MOES_NV_ITEM_FX_INDEX) || (MOES_NV_ITEM_FX_CUE_SLOT0 + 3 > 0x7F)
 #error "MOES stored-show NV items must sit above the other private items"
+#endif
+#if (MOES_NV_ITEM_FX_SETTINGS <= MOES_NV_ITEM_FX_CUE_SLOT0 + 3) || (MOES_NV_ITEM_FX_SETTINGS > 0x7F)
+#error "MOES show-settings NV item must sit above the stored-show slots"
 #endif
 
 /* The SDK does not require an exact length match when reading: it accepts any

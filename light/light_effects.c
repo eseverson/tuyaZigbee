@@ -825,12 +825,90 @@ void lightFx_init(void){
 	fxCueLoaded = 0;
 }
 
+/* ------------------------------------------------------------------ */
+/* Show settings kept across power cuts (moes_fxwire.h). */
+
+/* Settings as the last unicast frames left them, and as NV holds them. */
+static moes_fxSettings_t fxSettings;
+static moes_fxSettings_t fxSettingsStored;
+static ev_timer_event_t *fxSettingsTimer = NULL;
+
+/* Long enough that dragging a slider is one write, not one per step. */
+#define FX_SETTINGS_SAVE_DELAY_MS  2000
+
+static bool fxSettingsSame(const moes_fxSettings_t *a, const moes_fxSettings_t *b){
+	u8 ra[MOES_FX_SETTINGS_LEN], rb[MOES_FX_SETTINGS_LEN];
+	u8 i;
+
+	moes_fxSettingsPack(a, ra);
+	moes_fxSettingsPack(b, rb);
+	for(i = 0; i < MOES_FX_SETTINGS_LEN; i++){
+		if(ra[i] != rb[i]){
+			return FALSE;
+		}
+	}
+	return TRUE;
+}
+
+static s32 fxSettingsSaveCb(void *arg){
+	u8 rec[MOES_FX_SETTINGS_LEN];
+
+	(void)arg;
+	fxSettingsTimer = NULL;
+	if(fxSettingsSame(&fxSettings, &fxSettingsStored)){
+		return -1;
+	}
+	moes_fxSettingsPack(&fxSettings, rec);
+	if(nv_flashWriteNew(1, NV_MODULE_APP, MOES_NV_ITEM_FX_SETTINGS, MOES_FX_SETTINGS_LEN, rec) == NV_SUCC){
+		fxSettingsStored = fxSettings;
+	}
+	return -1;
+}
+
+void lightFx_settingsNoteFrame(const moes_fxFrame_t *f){
+	if(!(f->present & MOES_FXF_SETTINGS) || !moes_fxSettingsMerge(&fxSettings, f)){
+		return;
+	}
+	/* Restart the delay: the write lands once the changes stop. */
+	if(fxSettingsTimer){
+		TL_ZB_TIMER_CANCEL(&fxSettingsTimer);
+	}
+	fxSettingsTimer = TL_ZB_TIMER_SCHEDULE(fxSettingsSaveCb, NULL, FX_SETTINGS_SAVE_DELAY_MS);
+}
+
+/* Exact-length read, for the reason moes_nvitems.h gives. */
+static void fxSettingsLoad(void){
+	u8 rec[MOES_FX_SETTINGS_LEN];
+	u16 storedLen = 0;
+	moes_fxSettings_t s;
+
+	moes_fxSettingsDefault(&fxSettings);
+	if(nv_flashSingleItemSizeGet(NV_MODULE_APP, MOES_NV_ITEM_FX_SETTINGS, &storedLen) == NV_SUCC &&
+	   storedLen == MOES_FX_SETTINGS_LEN &&
+	   nv_flashReadNew(1, NV_MODULE_APP, MOES_NV_ITEM_FX_SETTINGS, MOES_FX_SETTINGS_LEN, rec) == NV_SUCC &&
+	   moes_fxSettingsUnpack(rec, MOES_FX_SETTINGS_LEN, &s)){
+		fxSettings = s;
+		g_moesFx.speed = s.speed;
+		g_moesFx.sat = s.sat;
+		g_moesFx.level = s.level;
+		g_moesFx.takeover = s.takeover;
+		g_moesFx.density = s.density;
+		g_moesFx.hue = s.hue;
+		g_moesFx.phase = s.phase;
+		g_moesFx.spread = s.spread;
+	}
+	/* A missing or refused record counts as the defaults, so the first change
+	 * away from them is what gets written. */
+	fxSettingsStored = fxSettings;
+}
+
 void lightFx_nvLoad(void){
 	u8 v = MOES_FX_INDEX_NONE;
 
 	if(moes_nvReadByteExact(MOES_NV_ITEM_FX_INDEX, &v) == NV_SUCC){
 		g_moesFx.index = v;
 	}
+	fxSettingsLoad();
 
 	/* Build 43: slot 0 is the default show. Bring it into RAM so a cue_run
 	 * after a power cut plays without an upload. */

@@ -263,3 +263,75 @@ unsigned int moes_fxWireReportBuild(unsigned char *buf, unsigned int cap,
 
 	return off;
 }
+
+void moes_fxSettingsDefault(moes_fxSettings_t *s)
+{
+	s->speed = 50;
+	s->sat = 100;
+	s->level = MOES_FX_LEVEL_FOLLOW;
+	s->takeover = 0;
+	s->density = 0;
+	s->hue = MOES_FX_HUE_FOLLOW;
+	s->phase = 0;
+	s->spread = 0;
+}
+
+void moes_fxSettingsPack(const moes_fxSettings_t *s, unsigned char out[MOES_FX_SETTINGS_LEN])
+{
+	out[0] = MOES_FX_SETTINGS_VER;
+	out[1] = s->speed;
+	out[2] = s->sat;
+	out[3] = s->level;
+	out[4] = s->takeover;
+	out[5] = s->density;
+	out[6] = (unsigned char)(s->hue >> 8);
+	out[7] = (unsigned char)s->hue;
+	out[8] = (unsigned char)(s->phase >> 8);
+	out[9] = (unsigned char)s->phase;
+	out[10] = (unsigned char)(s->spread >> 8);
+	out[11] = (unsigned char)s->spread;
+}
+
+int moes_fxSettingsUnpack(const unsigned char *in, unsigned int len, moes_fxSettings_t *out)
+{
+	moes_fxSettings_t s;
+
+	if(len != MOES_FX_SETTINGS_LEN || in[0] != MOES_FX_SETTINGS_VER){
+		return 0;
+	}
+	s.speed = in[1];
+	s.sat = in[2];
+	s.level = in[3];
+	s.takeover = in[4];
+	s.density = in[5];
+	s.hue = (unsigned short)((in[6] << 8) | in[7]);
+	s.phase = (unsigned short)((in[8] << 8) | in[9]);
+	s.spread = (unsigned short)((in[10] << 8) | in[11]);
+
+	/* The same bounds the parser applies, so a reloaded record can only hold
+	 * values a frame could have set. */
+	if(s.speed < 1u || s.speed > 100u || s.sat > 100u || s.takeover > 1u || s.density > 100u ||
+	   (s.hue > 359u && s.hue != MOES_FX_HUE_FOLLOW) || s.phase > 359u || s.spread > 359u){
+		return 0;
+	}
+	*out = s;
+	return 1;
+}
+
+int moes_fxSettingsMerge(moes_fxSettings_t *s, const moes_fxFrame_t *f)
+{
+	moes_fxSettings_t was = *s;
+
+	if(f->present & MOES_FXF_SPEED){    s->speed = f->speed; }
+	if(f->present & MOES_FXF_SAT){      s->sat = f->sat; }
+	if(f->present & MOES_FXF_LEVEL){    s->level = f->level; }
+	if(f->present & MOES_FXF_TAKEOVER){ s->takeover = f->takeover; }
+	if(f->present & MOES_FXF_DENSITY){  s->density = f->density; }
+	if(f->present & MOES_FXF_HUE){      s->hue = f->hue; }
+	if(f->present & MOES_FXF_PHASE){    s->phase = f->phase; }
+	if(f->present & MOES_FXF_SPREAD){   s->spread = f->spread; }
+
+	return (was.speed != s->speed || was.sat != s->sat || was.level != s->level ||
+	        was.takeover != s->takeover || was.density != s->density || was.hue != s->hue ||
+	        was.phase != s->phase || was.spread != s->spread) ? 1 : 0;
+}
