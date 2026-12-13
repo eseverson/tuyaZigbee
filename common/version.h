@@ -22,6 +22,14 @@
 #endif
 #define STACK_RELEASE                       0x30 //stack release 3.0
 #define STACK_BUILD                         0x03 //stack build 03 - 3.6.8.6
+/* Test image number, 0 for a release (see MOES_APP_TEST_OVERRIDE in the top
+ * CMakeLists.txt). Only the OTA file version carries it. */
+#ifndef MOES_APP_TEST
+  #define MOES_APP_TEST                     0
+#endif
+#if (MOES_APP_TEST < 0) || (STACK_RELEASE + MOES_APP_TEST > 0xff)
+  #error MOES_APP_TEST must be in range 0..207
+#endif
 
 #ifndef ZCL_BASIC_MFG_NAME
 	#define ZCL_BASIC_MFG_NAME          {6,'D','o','c','L','a','b'}
@@ -55,7 +63,7 @@
 #define MANUFACTURER_CODE_TELINK             0x6464 // updated manuf code //0x1141//Telink ID
 
 //#define    IMAGE_TYPE                        0xD3A3 //for tuya OTA
-#define    FILE_VERSION                      ((APP_RELEASE << 24) | (APP_BUILD << 16) | (STACK_RELEASE << 8) | STACK_BUILD)
+#define    FILE_VERSION                      ((APP_RELEASE << 24) | (APP_BUILD << 16) | ((STACK_RELEASE + MOES_APP_TEST) << 8) | STACK_BUILD)
 //#define    FILE_VERSION                      0xff //for tuya ota
                                               //0x10023001
 //OTA image type, define device type
