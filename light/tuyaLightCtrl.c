@@ -542,7 +542,7 @@ void light_fresh(void)
 			return;
 		}
 		lightFreshStopFx = TRUE;
-		lightFx_stop(TRUE);
+		lightFx_stopForCommand();
 		lightFreshStopFx = FALSE;
 	}
 

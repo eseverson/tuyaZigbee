@@ -32,6 +32,9 @@
  * not the mode, so without this every boot came up in colour temperature. Kept
  * out of NV_ITEM_ZCL_COLOR_CTRL so that record's stored length never changes. */
 #define MOES_NV_ITEM_COLOR_MODE        0x7A
+/* The light-show effect to resume at boot, one byte (moes_effect_e). Separate
+ * from the settings record so that record's stored length never changes. */
+#define MOES_NV_ITEM_FX_EFFECT         0x7B
 
 #if (MOES_NV_ITEM_SKIP_RST == MOES_NV_ITEM_BOOT_PROBATION) || \
     (MOES_NV_ITEM_SKIP_RST == MOES_NV_ITEM_BOOT_YOUNG) || \
@@ -53,6 +56,9 @@
 #endif
 #if (MOES_NV_ITEM_COLOR_MODE <= MOES_NV_ITEM_FX_SETTINGS) || (MOES_NV_ITEM_COLOR_MODE > 0x7F)
 #error "MOES colour-mode NV item must sit above the show-settings item"
+#endif
+#if (MOES_NV_ITEM_FX_EFFECT <= MOES_NV_ITEM_COLOR_MODE) || (MOES_NV_ITEM_FX_EFFECT > 0x7F)
+#error "MOES show-effect NV item must sit above the colour-mode item"
 #endif
 
 /* The SDK does not require an exact length match when reading: it accepts any

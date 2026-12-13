@@ -137,6 +137,15 @@ bool lightFx_applyFrame(const moes_fxFrame_t *f);
  * last such change. lightFx_nvLoad() restores them at boot. */
 void lightFx_settingsNoteFrame(const moes_fxFrame_t *f);
 
+/* Stop the effect for a ZCL light command (light_fresh()) and remember that the
+ * fixture is now steady, so a power cut does not bring the show back. */
+void lightFx_stopForCommand(void);
+
+/* Restart the effect the fixture was running before a power cut. Call once at
+ * boot, after the ZCL light state has been restored (light_adjust()), which
+ * would otherwise stop it again. Only resumes onto a light that came up on. */
+void lightFx_bootResume(void);
+
 /* Cue list. Entries arrive in wire form (moes_fxwire.h), n at a time from
  * `start`; start 0 begins a new list. A list runs only once every entry from 0
  * to the highest loaded has arrived. */

@@ -850,11 +850,21 @@ static bool fxSettingsSame(const moes_fxSettings_t *a, const moes_fxSettings_t *
 	return TRUE;
 }
 
+/* The effect to bring back after a power cut. Only a deliberate, lasting
+ * choice counts: an effect with a duration or one played by a cue list ends by
+ * itself, so it saves as steady. MOES_EF_STEADY is 0, so both start steady. */
+static u8 fxEffectSaved;
+static u8 fxEffectStored;   /* what NV holds */
+
 static s32 fxSettingsSaveCb(void *arg){
 	u8 rec[MOES_FX_SETTINGS_LEN];
 
 	(void)arg;
 	fxSettingsTimer = NULL;
+	if(fxEffectSaved != fxEffectStored &&
+	   nv_flashWriteNew(1, NV_MODULE_APP, MOES_NV_ITEM_FX_EFFECT, 1, &fxEffectSaved) == NV_SUCC){
+		fxEffectStored = fxEffectSaved;
+	}
 	if(fxSettingsSame(&fxSettings, &fxSettingsStored)){
 		return -1;
 	}
@@ -865,15 +875,54 @@ static s32 fxSettingsSaveCb(void *arg){
 	return -1;
 }
 
-void lightFx_settingsNoteFrame(const moes_fxFrame_t *f){
-	if(!(f->present & MOES_FXF_SETTINGS) || !moes_fxSettingsMerge(&fxSettings, f)){
-		return;
-	}
+static void fxSettingsSaveLater(void){
 	/* Restart the delay: the write lands once the changes stop. */
 	if(fxSettingsTimer){
 		TL_ZB_TIMER_CANCEL(&fxSettingsTimer);
 	}
 	fxSettingsTimer = TL_ZB_TIMER_SCHEDULE(fxSettingsSaveCb, NULL, FX_SETTINGS_SAVE_DELAY_MS);
+}
+
+/* Returns TRUE if the effect to resume changed. */
+static bool fxEffectNote(void){
+	u8 e = (g_moesFx.duration || g_moesFx.cueRun) ? MOES_EF_STEADY : g_moesFx.effect;
+
+	if(e == fxEffectSaved){
+		return FALSE;
+	}
+	fxEffectSaved = e;
+	return TRUE;
+}
+
+void lightFx_settingsNoteFrame(const moes_fxFrame_t *f){
+	bool changed = FALSE;
+
+	if((f->present & MOES_FXF_SETTINGS) && moes_fxSettingsMerge(&fxSettings, f)){
+		changed = TRUE;
+	}
+	if((f->present & (MOES_FXF_EFFECT | MOES_FXF_DURATION | MOES_FXF_CUE_RUN)) && fxEffectNote()){
+		changed = TRUE;
+	}
+	if(changed){
+		fxSettingsSaveLater();
+	}
+}
+
+void lightFx_stopForCommand(void){
+	lightFx_stop(TRUE);
+	if(fxEffectNote()){
+		fxSettingsSaveLater();
+	}
+}
+
+void lightFx_bootResume(void){
+	zcl_onOffAttr_t *pOnOff = zcl_onoffAttrGet();
+
+	/* Only onto a light that came up on: with takeover 1 a show keeps running
+	 * dark through an Off, and resuming it would light a fixture that is off. */
+	if(fxEffectSaved != MOES_EF_STEADY && pOnOff->onOff){
+		(void)lightFx_start(fxEffectSaved);
+	}
 }
 
 /* Exact-length read, for the reason moes_nvitems.h gives. */
@@ -909,6 +958,10 @@ void lightFx_nvLoad(void){
 		g_moesFx.index = v;
 	}
 	fxSettingsLoad();
+	if(moes_nvReadByteExact(MOES_NV_ITEM_FX_EFFECT, &v) == NV_SUCC && v < MOES_EF_MAX){
+		fxEffectSaved = v;
+		fxEffectStored = v;
+	}
 
 	/* Build 43: slot 0 is the default show. Bring it into RAM so a cue_run
 	 * after a power cut plays without an upload. */

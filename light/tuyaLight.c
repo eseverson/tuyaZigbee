@@ -470,6 +470,12 @@ void user_init(bool isRetention)
 	 * live in zb_appCb.c where the join event fires. */
 	light_adjust();
 
+#if MOES_TS0505B
+	/* Bring back the light show that was running before the power cut. After
+	 * light_adjust(), whose light_fresh() would stop it. */
+	lightFx_bootResume();
+#endif
+
 	/* User's Task */
 #if ZBHCI_EN
 	zbhciInit();
