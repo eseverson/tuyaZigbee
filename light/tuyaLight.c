@@ -270,6 +270,9 @@ s32 tuyaLightAttrsStoreTimerCb(void *arg)
 	zcl_onOffAttr_save();
 	zcl_levelAttr_save();
 	zcl_colorCtrlAttr_save();
+#if MOES_TS0505B && defined(ZCL_LIGHT_COLOR_CONTROL) && NV_ENABLE
+	moes_colorModeSave();
+#endif
 
 	tuyaLightAttrsStoreTimerEvt = NULL;
 	return -1;

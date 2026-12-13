@@ -237,6 +237,9 @@ void zcl_tuyaLightAttrsInit(void);
 nv_sts_t zcl_onOffAttr_save(void);
 nv_sts_t zcl_levelAttr_save(void);
 nv_sts_t zcl_colorCtrlAttr_save(void);
+#if MOES_TS0505B
+void moes_colorModeSave(void);
+#endif
 
 #if AF_TEST_ENABLE
 void afTest_rx_handler(void *arg);

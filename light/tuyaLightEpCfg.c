@@ -32,6 +32,9 @@
 #include "zcl_include.h"
 #include "tuyaLight.h"
 #include "timestamp.h"
+#if MOES_TS0505B
+#include "moes_nvitems.h"
+#endif
 
 
 /**********************************************************************
@@ -719,11 +722,73 @@ nv_sts_t zcl_colorCtrlAttr_restore(void)
  *
  * @return
  */
+#if MOES_TS0505B && defined(ZCL_LIGHT_COLOR_CONTROL) && NV_ENABLE
+#define MOES_COLOR_MODE_REC_LEN  5u   /* mode u8 | currentX u16 BE | currentY u16 BE */
+
+static void moes_colorModePack(u8 rec[MOES_COLOR_MODE_REC_LEN])
+{
+	zcl_lightColorCtrlAttr_t *pColor = &g_zcl_colorCtrlAttrs;
+
+	rec[0] = pColor->colorMode;
+	rec[1] = (u8)(pColor->currentX >> 8);
+	rec[2] = (u8)pColor->currentX;
+	rec[3] = (u8)(pColor->currentY >> 8);
+	rec[4] = (u8)pColor->currentY;
+}
+
+/* With the other attribute saves: written only when it differs from NV. */
+void moes_colorModeSave(void)
+{
+	u8 rec[MOES_COLOR_MODE_REC_LEN], old[MOES_COLOR_MODE_REC_LEN];
+	u16 storedLen = 0;
+	u8 i;
+
+	moes_colorModePack(rec);
+	if(nv_flashSingleItemSizeGet(NV_MODULE_APP, MOES_NV_ITEM_COLOR_MODE, &storedLen) == NV_SUCC &&
+	   storedLen == MOES_COLOR_MODE_REC_LEN &&
+	   nv_flashReadNew(1, NV_MODULE_APP, MOES_NV_ITEM_COLOR_MODE, MOES_COLOR_MODE_REC_LEN, old) == NV_SUCC){
+		for(i = 0; i < MOES_COLOR_MODE_REC_LEN && rec[i] == old[i]; i++){
+		}
+		if(i == MOES_COLOR_MODE_REC_LEN){
+			return;
+		}
+	}
+	nv_flashWriteNew(1, NV_MODULE_APP, MOES_NV_ITEM_COLOR_MODE, MOES_COLOR_MODE_REC_LEN, rec);
+}
+
+/* After zcl_colorCtrlAttr_restore() and before tuyaLight_colorInit() reads the
+ * mode. Exact-length read, for the reason moes_nvitems.h gives; a missing or
+ * unknown record leaves the colour-temperature default. */
+static void moes_colorModeRestore(void)
+{
+	zcl_lightColorCtrlAttr_t *pColor = &g_zcl_colorCtrlAttrs;
+	u8 rec[MOES_COLOR_MODE_REC_LEN];
+	u16 storedLen = 0;
+
+	if(nv_flashSingleItemSizeGet(NV_MODULE_APP, MOES_NV_ITEM_COLOR_MODE, &storedLen) != NV_SUCC ||
+	   storedLen != MOES_COLOR_MODE_REC_LEN ||
+	   nv_flashReadNew(1, NV_MODULE_APP, MOES_NV_ITEM_COLOR_MODE, MOES_COLOR_MODE_REC_LEN, rec) != NV_SUCC){
+		return;
+	}
+	if(rec[0] != ZCL_COLOR_MODE_CURRENT_HUE_SATURATION && rec[0] != ZCL_COLOR_MODE_CURRENT_X_Y &&
+	   rec[0] != ZCL_COLOR_MODE_COLOR_TEMPERATURE_MIREDS){
+		return;
+	}
+	pColor->colorMode = rec[0];
+	pColor->enhancedColorMode = rec[0];
+	pColor->currentX = (u16)((rec[1] << 8) | rec[2]);
+	pColor->currentY = (u16)((rec[3] << 8) | rec[4]);
+}
+#endif
+
 void zcl_tuyaLightAttrsInit(void)
 {
 	zcl_onOffAttr_restore();
 	zcl_levelAttr_restore();
 	zcl_colorCtrlAttr_restore();
+#if MOES_TS0505B && defined(ZCL_LIGHT_COLOR_CONTROL) && NV_ENABLE
+	moes_colorModeRestore();
+#endif
 }
 
 #endif	/* __PROJECT_TL_DIMMABLE_LIGHT__ */
