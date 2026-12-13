@@ -150,7 +150,9 @@ static u8 fxShowLevel(void){
 	if(g_moesFx.takeover && fxBlackout){
 		return 0;
 	}
-	return fxRawLevel(TRUE);
+	/* No floor under policy 2: there the fixture's own level is the brightness
+	 * control, and the floor made everything below 13% render the same. */
+	return fxRawLevel(g_moesFx.takeover != 2);
 }
 
 /* base colour for colour-following effects: the show colour if one is set,
@@ -185,8 +187,10 @@ static u8 fxNoise(u8 base, u8 amp, u32 t, u8 seedPhase){
 	return base > (255 - jitter) ? 255 : base + jitter;
 }
 
-static u8 fxScale(u8 c, u8 level){
-	return (u8)(((u16)c * level) / 254u);
+/* c (0..255) scaled by level (0..254), as 8.8: 255 at level 254 is 255.0,
+ * i.e. MOES_DIM_MAX256, exactly what moes_outSet() would have sent. */
+static u16 fxScale256(u8 c, u8 level){
+	return (u16)(((u32)c * level * 256u) / 254u);
 }
 
 /* ------------------------------------------------------------------ */
@@ -390,9 +394,12 @@ static void fxRender(u32 t){
 	 * fader over them too, which is what "fire dying to a cut" needs, and so
 	 * is the fixture's own level under takeover policy 2 (dims with the light). */
 	if(ownColour && (fxLevelExplicit() || g_moesFx.takeover == 2)){
+		/* In 8.8, not u8: at a low level the u8 product kept only a few
+		 * steps per channel, and a rainbow turned blocky. */
 		u8 L = fxShowLevel();
-		r = fxScale(r, L); g = fxScale(g, L); b = fxScale(b, L);
-		cw = fxScale(cw, L); ww = fxScale(ww, L);
+		moes_outSet256(fxScale256(r, L), fxScale256(g, L), fxScale256(b, L),
+					   fxScale256(cw, L), fxScale256(ww, L));
+		return;
 	}
 
 	moes_outSet(r, g, b, cw, ww);
