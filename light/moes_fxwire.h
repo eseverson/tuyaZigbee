@@ -31,7 +31,8 @@
  *   0x76 fade       value  ms, ramp for a level carried in the same frame
  *   0x77 delay      value  ms, defer THIS WHOLE FRAME (0 = now)
  *   0x78 duration   value  ms an effect runs before stopping itself, 0 = forever
- *   0x79 takeover   enum   0 = a ZCL command stops the effect, 1 = it persists
+ *   0x79 takeover   enum   0 = a ZCL command stops the effect, 1 = it persists,
+ *                          2 = on/off and level drive the effect, colour stops it
  *   0x7A density    value  0 = auto (from speed), 1..100 percent of burst slots
  *   0x7B cue_load   raw    [start u8][entry x N], entry = MOES_FX_CUE_WIRE_LEN
  *                          bytes, applied at once (never deferred)

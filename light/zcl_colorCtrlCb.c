@@ -32,6 +32,7 @@
 #include "zcl_include.h"
 #include "tuyaLight.h"
 #include "tuyaLightCtrl.h"
+#include "light_effects.h"
 
 #ifdef ZCL_LIGHT_COLOR_CONTROL
 
@@ -1115,6 +1116,9 @@ static void tuyaLight_stopMoveStepProcess(void)
 status_t tuyaLight_colorCtrlCb(zclIncomingAddrInfo_t *pAddrInfo, u8 cmdId, void *cmdPayload)
 {
 	if(pAddrInfo->dstEp == TUYA_LIGHT_ENDPOINT){
+		/* Takeover policy 2: a colour command ends the show before it is
+		 * processed, so its transition starts from a clean colour state. */
+		lightFx_zclColor();
 		switch(cmdId){
 #if COLOR_RGB_SUPPORT
 			case ZCL_CMD_LIGHT_COLOR_CONTROL_MOVE_TO_HUE:

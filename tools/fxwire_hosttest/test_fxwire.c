@@ -137,8 +137,8 @@ int main(void)
 		fstart(14); fvalue(0x50, 1);   /* unknown id */
 		check("unknown datapoint rejects (a newer converter fails loudly)", moes_fxWireParse(frame, flen, EF_MAX, &f, cueFn, NULL) == MOES_FXW_INVALID);
 
-		fstart(15); fvalue(MOES_DP_TAKEOVER, 2);
-		check("takeover 2 rejects", moes_fxWireParse(frame, flen, EF_MAX, &f, cueFn, NULL) == MOES_FXW_INVALID);
+		fstart(15); fvalue(MOES_DP_TAKEOVER, 3);
+		check("takeover 3 rejects", moes_fxWireParse(frame, flen, EF_MAX, &f, cueFn, NULL) == MOES_FXW_INVALID);
 		fstart(16); fvalue(MOES_DP_CUE_RUN, 3);
 		check("cue_run 3 rejects", moes_fxWireParse(frame, flen, EF_MAX, &f, cueFn, NULL) == MOES_FXW_INVALID);
 		fstart(17); fvalue(MOES_DP_DENSITY, 101);
@@ -339,8 +339,10 @@ int main(void)
 		check("speed 0 is refused", !moes_fxSettingsUnpack(rec, sizeof rec, &b));
 		moes_fxSettingsPack(&a, rec); rec[2] = 101;   /* sat */
 		check("sat 101 is refused", !moes_fxSettingsUnpack(rec, sizeof rec, &b));
-		moes_fxSettingsPack(&a, rec); rec[4] = 2;     /* takeover */
-		check("takeover 2 is refused", !moes_fxSettingsUnpack(rec, sizeof rec, &b));
+		moes_fxSettingsPack(&a, rec); rec[4] = 2;     /* takeover: dims with the light */
+		check("takeover 2 is kept", moes_fxSettingsUnpack(rec, sizeof rec, &b) && b.takeover == 2);
+		moes_fxSettingsPack(&a, rec); rec[4] = 3;     /* takeover */
+		check("takeover 3 is refused", !moes_fxSettingsUnpack(rec, sizeof rec, &b));
 		moes_fxSettingsPack(&a, rec); rec[5] = 101;   /* density */
 		check("density 101 is refused", !moes_fxSettingsUnpack(rec, sizeof rec, &b));
 		moes_fxSettingsPack(&a, rec); rec[6] = 0x01; rec[7] = 0x68;   /* hue 360 */

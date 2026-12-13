@@ -33,7 +33,11 @@
  *     - both stop paths now agree.
  *   * TAKEOVER policy: 0 (default) = any ZCL command takes the output back,
  *     as before; 1 = the effect persists, level/colour commands update the
- *     fixture's own state underneath it, OFF blacks it out and ON restores.
+ *     fixture's own state underneath it, OFF blacks it out and ON restores;
+ *     2 = the effect dims with the light: as 1 for on/off and level, and the
+ *     own-colour effects (rainbow, fire, ...) follow the fixture's level too,
+ *     but a colour or colour-temperature command stops it. One brightness
+ *     control for a fixture that is used as a lamp, not as part of a show.
  *   * DURATION self-stops an effect; DENSITY controls burst texture on its
  *     own; a SOLID effect renders a steady show colour from the engine.
  *   * The state is readable: the chip answers a dataQuery with every value
@@ -94,7 +98,7 @@ typedef struct {
 	u16 hue;         /* 0..359 or MOES_FX_HUE_FOLLOW */
 	u8  sat;         /* 0..100 */
 	u8  level;       /* 0..254 or MOES_FX_LEVEL_FOLLOW */
-	u8  takeover;    /* 0 = a ZCL command stops the effect, 1 = it persists */
+	u8  takeover;    /* 0 = a ZCL command stops the effect, 1 = it persists, 2 = dims with the light */
 	u8  density;     /* 0 = from speed, else 1..100 percent of burst slots */
 	u16 duration;    /* ms an effect runs before stopping itself, 0 = forever */
 	u8  cueRun;      /* 0 idle, 1 running once, 2 looping */
@@ -122,7 +126,7 @@ void lightFx_stop(bool abortSequence);
 /* True while an effect owns the output stage. */
 bool lightFx_active(void);
 
-/* True while an effect must survive a ZCL command (takeover policy 1). */
+/* True while an effect must survive a ZCL command (takeover policy 1 or 2). */
 bool lightFx_holdsOutput(void);
 
 /* Called by the on/off handler before it renders: under takeover policy 1 an
@@ -145,6 +149,11 @@ void lightFx_stopForCommand(void);
  * boot, after the ZCL light state has been restored (light_adjust()), which
  * would otherwise stop it again. Only resumes onto a light that came up on. */
 void lightFx_bootResume(void);
+
+/* Called by the colour handler before it processes a command: under takeover
+ * policy 2 a colour or colour-temperature command stops the effect, so the
+ * fixture lands on the colour that was asked for. */
+void lightFx_zclColor(void);
 
 /* Cue list. Entries arrive in wire form (moes_fxwire.h), n at a time from
  * `start`; start 0 begins a new list. A list runs only once every entry from 0

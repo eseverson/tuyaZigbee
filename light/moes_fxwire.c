@@ -152,7 +152,7 @@ moes_fxWireStatus_e moes_fxWireParse(const unsigned char *payload, unsigned int 
 			f.present |= MOES_FXF_DURATION;
 			break;
 		case MOES_DP_TAKEOVER:
-			if(v > 1u){ return MOES_FXW_INVALID; }
+			if(v > 2u){ return MOES_FXW_INVALID; }
 			f.takeover = (unsigned char)v;
 			f.present |= MOES_FXF_TAKEOVER;
 			break;
@@ -310,7 +310,7 @@ int moes_fxSettingsUnpack(const unsigned char *in, unsigned int len, moes_fxSett
 
 	/* The same bounds the parser applies, so a reloaded record can only hold
 	 * values a frame could have set. */
-	if(s.speed < 1u || s.speed > 100u || s.sat > 100u || s.takeover > 1u || s.density > 100u ||
+	if(s.speed < 1u || s.speed > 100u || s.sat > 100u || s.takeover > 2u || s.density > 100u ||
 	   (s.hue > 359u && s.hue != MOES_FX_HUE_FOLLOW) || s.phase > 359u || s.spread > 359u){
 		return 0;
 	}

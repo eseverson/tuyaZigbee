@@ -31,9 +31,11 @@
  *   light_show_level     show brightness independent of the fixture's own
  *                        level (255 = follow it, the default). Sparks from a
  *                        dark fixture without a flare; 0 = blackout.
- *   light_show_takeover  'release' (default, a ZCL command stops the show) or
+ *   light_show_takeover  'release' (default, a ZCL command stops the show),
  *                        'hold' (the show survives; OFF blacks it out, ON
- *                        brings it back, level/colour update underneath).
+ *                        brings it back, level/colour update underneath) or
+ *                        'dim' (as hold for on/off and level, every effect
+ *                        follows the fixture's level, colour stops the show).
  *   light_show_duration  ms before an effect stops itself (0 = forever).
  *   light_show_density   burst texture, percent of one-second slots.
  *   'solid'              a new effect: the show colour at the show level.
@@ -84,7 +86,7 @@
  *     0x6F speed      1..100                    0x76 fade     ms (same frame)
  *     0x70 phase      0..359                    0x77 delay    ms (whole frame)
  *     0x71 hue        0..359, >=360 follow      0x78 duration ms, 0 forever
- *     0x72 saturation 0..100                    0x79 takeover 0 release/1 hold
+ *     0x72 saturation 0..100                    0x79 takeover 0 release/1 hold/2 dim
  *     0x73 index      0..254, 255 none (NV)     0x7A density  0 auto, 1..100
  *     0x74 spread     0..359                    0x7B cue_load raw, 0x7C cue_run
  *                                               0x7D cue_count (report only)
@@ -157,7 +159,7 @@ const DP = {
 const HUE_FOLLOW = 360;      // wire value meaning "follow the fixture's colour"
 const LEVEL_FOLLOW = 255;    // wire value meaning "follow the fixture's brightness"
 const INDEX_NONE = 255;
-const TAKEOVER = ['release', 'hold'];   // index IS the wire value
+const TAKEOVER = ['release', 'hold', 'dim'];   // index IS the wire value
 const CUE_RUN = ['stop', 'run', 'loop']; // index IS the wire value
 const CUE_MAX = 32;
 const CUE_WIRE_LEN = 9;
@@ -594,7 +596,9 @@ Object.assign(definition, {
             .withDescription(
                 '"release" (default): any on/off, level, colour or scene command stops a running show, as before. ' +
                 '"hold": the show keeps the output; level/colour commands update the fixture\'s own state underneath it ' +
-                '(seen live where the show follows the fixture), OFF blacks the show out and ON brings it back.'),
+                '(seen live where the show follows the fixture), OFF blacks the show out and ON brings it back. ' +
+                '"dim": the light\'s own brightness and on/off drive the show (every effect dims with it), ' +
+                'and a colour or colour-temperature command stops the show.'),
         exposes.numeric('light_show_duration', ea.ALL).withValueMin(0).withValueMax(65535).withUnit('ms')
             .withDescription('An effect stops itself after this long (0 = runs until stopped). Persists until changed.'),
         exposes.numeric('light_show_density', ea.ALL).withValueMin(0).withValueMax(100).withUnit('%')

@@ -387,8 +387,9 @@ static void fxRender(u32 t){
 
 	/* Own-colour effects ignore the fixture's level by design (an explosion
 	 * must reach full from a dark room). An EXPLICIT show level is a master
-	 * fader over them too, which is what "fire dying to a cut" needs. */
-	if(ownColour && fxLevelExplicit()){
+	 * fader over them too, which is what "fire dying to a cut" needs, and so
+	 * is the fixture's own level under takeover policy 2 (dims with the light). */
+	if(ownColour && (fxLevelExplicit() || g_moesFx.takeover == 2)){
 		u8 L = fxShowLevel();
 		r = fxScale(r, L); g = fxScale(g, L); b = fxScale(b, L);
 		cw = fxScale(cw, L); ww = fxScale(ww, L);
@@ -583,6 +584,12 @@ bool lightFx_active(void){
 
 bool lightFx_holdsOutput(void){
 	return lightFx_active() && g_moesFx.takeover;
+}
+
+void lightFx_zclColor(void){
+	if(lightFx_active() && g_moesFx.takeover == 2){
+		lightFx_stopForCommand();
+	}
 }
 
 void lightFx_zclOnOff(u8 onOff){
